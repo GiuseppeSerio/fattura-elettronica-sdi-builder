@@ -4,6 +4,7 @@
  */
 
 import { applyDefaults } from '../../src/defaults/index';
+import { today } from '../../src/defaults/documento.defaults';
 import type { FatturaElettronicaInput } from '../../src/defaults/index';
 import { linea, riep } from '../helpers/builders';
 
@@ -134,5 +135,21 @@ describe('applyDefaults()', () => {
     body.DatiBeniServizi.DatiRiepilogo = [{ AliquotaIVA: 22, ImponibileImporto: 100 }];
     const fattura = applyDefaults(input);
     expect(firstBody(fattura).DatiBeniServizi.DatiRiepilogo[0]!.Imposta).toBe(22);
+  });
+});
+
+describe('applyDefaults() — regressioni code review 2026-11', () => {
+  it('non modifica l\'oggetto in input', () => {
+    const input = minimalInput();
+    const snapshot = JSON.stringify(input);
+    const fattura = applyDefaults(input);
+    expect(JSON.stringify(input)).toBe(snapshot);
+    expect(fattura).not.toBe(input);
+    expect(fattura.FatturaElettronicaHeader.DatiTrasmissione.FormatoTrasmissione).toBe('FPR12');
+  });
+
+  it('today() usa il fuso orario locale, non UTC', () => {
+    // 00:30 locale del 1° gennaio: in UTC+1 sarebbe ancora il 31 dicembre
+    expect(today(new Date(2026, 0, 1, 0, 30))).toBe('2026-01-01');
   });
 });

@@ -1,8 +1,15 @@
 import type { FatturaElettronicaBody } from '../types/index.js';
 import { calcolaImposta } from '../utils/round.js';
 
-function today(): string {
-  return new Date().toISOString().split('T')[0]!;
+/**
+ * Data odierna YYYY-MM-DD nel fuso orario locale.
+ * (toISOString() userebbe UTC: in Italia tra mezzanotte e l'1/le 2 darebbe il giorno prima.)
+ */
+export function today(now: Date = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 /**

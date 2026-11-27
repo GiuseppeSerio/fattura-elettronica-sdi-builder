@@ -6,6 +6,17 @@ import { applyDocumentoDefaults }    from './documento.defaults.js';
 
 export type { FatturaElettronicaInput } from './types.js';
 
+/** Copia profonda di dati plain (oggetti, array, primitivi) — l'input è JSON-like. */
+function deepClone<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(deepClone) as unknown as T;
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) out[k] = deepClone(v);
+    return out as T;
+  }
+  return value;
+}
+
 /**
  * Applica valori di default deducibili alla fattura.
  *
@@ -20,10 +31,10 @@ export type { FatturaElettronicaInput } from './types.js';
  * 8. DatiRiepilogo.Imposta        ← calcolata da ImponibileImporto × AliquotaIVA / 100
  *
  * I campi già valorizzati NON vengono sovrascritti.
- * La funzione modifica l'oggetto in-place e lo restituisce tipizzato come FatturaElettronica.
+ * L'input non viene modificato: la funzione restituisce una nuova FatturaElettronica.
  */
 export function applyDefaults(input: FatturaElettronicaInput): FatturaElettronica {
-  const fattura = input as unknown as FatturaElettronica;
+  const fattura = deepClone(input) as unknown as FatturaElettronica;
 
   applyTrasmissioneDefaults(fattura.FatturaElettronicaHeader);
   applyAnagraficaDefaults(fattura.FatturaElettronicaHeader);

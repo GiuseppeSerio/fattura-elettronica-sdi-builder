@@ -125,7 +125,7 @@ if (!result.ok) {
 
 ## applyDefaults — deduzione automatica dei valori
 
-`applyDefaults` accetta un oggetto `FatturaElettronicaInput` in cui i campi deducibili sono opzionali, e restituisce una `FatturaElettronica` completa. I campi già valorizzati non vengono sovrascritti.
+`applyDefaults` accetta un oggetto `FatturaElettronicaInput` in cui i campi deducibili sono opzionali, e restituisce una **nuova** `FatturaElettronica` completa: l'oggetto in input non viene modificato, quindi usa sempre il valore restituito. I campi già valorizzati non vengono sovrascritti.
 
 | Campo omissibile | Valore dedotto |
 |---|---|
@@ -135,8 +135,8 @@ if (!result.ok) {
 | `CessionarioCommittente.IdFiscaleIVA.IdCodice` | `"OO99999999999"` se `IdPaese ≠ "IT"` e IdCodice assente |
 | `CessionarioCommittente.Sede.CAP` | `"00000"` se `Nazione ≠ "IT"` e CAP assente |
 | `DatiGeneraliDocumento.Divisa` | `"EUR"` |
-| `DatiGeneraliDocumento.Data` | Data odierna `YYYY-MM-DD` |
-| `DatiRiepilogo.Imposta` | `round(ImponibileImporto × AliquotaIVA / 100, 2)`, oppure `0` se `Natura` presente |
+| `DatiGeneraliDocumento.Data` | Data odierna `YYYY-MM-DD` (fuso orario locale) |
+| `DatiRiepilogo.Imposta` | `ImponibileImporto × AliquotaIVA / 100` arrotondato half-up al centesimo, oppure `0` se `Natura` presente |
 
 ```ts
 import { applyDefaults, validate, buildXml } from 'fattura-elettronica-sdi-builder';
