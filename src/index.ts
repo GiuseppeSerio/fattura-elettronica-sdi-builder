@@ -1,4 +1,25 @@
-// Core API
+// API semplice (consigliata)
+export { creaFattura } from './semplice/index.js';
+export type {
+  FatturaSemplice,
+  Fornitore,
+  Cliente,
+  Riga,
+  Ritenuta,
+  Cassa,
+  Pagamento,
+  Riferimento,
+  IndirizzoSemplice,
+  ModalitaSemplice,
+  TipoSemplice,
+  Totali,
+  ErroreFattura,
+  EsitoFattura,
+  OpzioniCreazione,
+} from './semplice/index.js';
+
+// API completa (tracciato FatturaPA)
+export { generaXml } from './genera.js';
 export { buildXml } from './builder/index.js';
 export type { BuildOptions } from './builder/index.js';
 
