@@ -16,8 +16,19 @@ export function validateCodiceDestinatario(header: FatturaElettronicaHeader): Fi
   const cd      = header.DatiTrasmissione.CodiceDestinatario;
   const formato = header.DatiTrasmissione.FormatoTrasmissione;
   const idPaese = header.CessionarioCommittente.DatiAnagrafici.IdFiscaleIVA?.IdPaese;
+  const paeseCessionario = idPaese ?? header.CessionarioCommittente.Sede?.Nazione;
 
   if (!cd) return errors; // assenza già segnalata da validateDatiTrasmissione
+
+  // Regola inversa: "XXXXXXX" è riservato ai destinatari esteri
+  if (cd === 'XXXXXXX' && paeseCessionario === 'IT') {
+    errors.push({
+      field: CAMPO_CD,
+      code: 'INVALID_VALUE',
+      message: 'CodiceDestinatario "XXXXXXX" è riservato ai destinatari esteri: per un cessionario italiano usare il codice SDI (7 caratteri) o "0000000" con PECDestinatario (SDI errore 00313)',
+    });
+    return errors;
+  }
 
   // Regola esteri: se cessionario non italiano il codice deve essere "XXXXXXX"
   if (idPaese && idPaese !== 'IT') {

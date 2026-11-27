@@ -7,8 +7,13 @@ describe('DatiGeneraliDocumento', () => {
     expectCode(validate(f), 'INVALID_FORMAT', 'Divisa');
   });
 
-  it('errore se Numero fattura contiene spazio', () => {
+  it('ok se Numero fattura contiene spazi (ammessi da String20Type)', () => {
     const f = withBody({ DatiGenerali: { DatiGeneraliDocumento: { ...baseDoc(), Numero: 'FT 2026 001' } } });
+    expect(validate(f).ok).toBe(true);
+  });
+
+  it('errore se Numero fattura non contiene cifre (SDI 00425)', () => {
+    const f = withBody({ DatiGenerali: { DatiGeneraliDocumento: { ...baseDoc(), Numero: 'FT-ABC' } } });
     expectCode(validate(f), 'INVALID_FORMAT', 'Numero');
   });
 

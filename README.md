@@ -196,6 +196,7 @@ interface FatturaElettronicaHeader {
 | `FormatoTrasmissione = "FPA12"` (PA) | Esattamente **6** caratteri `[A-Z0-9]` (codice IPA) |
 | `FormatoTrasmissione = "FPR12"` (B2B) | Esattamente **7** caratteri `[A-Z0-9]` |
 | `CessionarioCommittente.IdPaese ≠ "IT"` (estero) | Deve essere esattamente `"XXXXXXX"` (SDI errore 00313) |
+| Cessionario italiano (`IdPaese` o, in assenza, `Sede.Nazione` = `"IT"`) | `"XXXXXXX"` non è ammesso (SDI errore 00313) |
 
 La regola dell'estero ha precedenza sulle regole di lunghezza per formato.
 
@@ -205,7 +206,7 @@ La regola dell'estero ha precedenza sulle regole di lunghezza per formato.
 |---|---|:---:|---|
 | `DatiAnagrafici.IdFiscaleIVA.IdPaese` | `string` | ✓ | ISO 3166-1 alpha-2 |
 | `DatiAnagrafici.IdFiscaleIVA.IdCodice` | `string` | ✓ | P.IVA: `\d{11}` se IT, max 28 se estero |
-| `DatiAnagrafici.CodiceFiscale` | `string` | — | Formato CF italiano se presente |
+| `DatiAnagrafici.CodiceFiscale` | `string` | — | Formato CF italiano se presente (CF omocodici ammessi) |
 | `DatiAnagrafici.Anagrafica.Denominazione` | `string` | ✓* | *O Nome+Cognome — max 80 caratteri |
 | `DatiAnagrafici.Anagrafica.Nome` | `string` | ✓* | *Con Cognome — max 60 caratteri |
 | `DatiAnagrafici.Anagrafica.Cognome` | `string` | ✓* | *Con Nome — max 60 caratteri |
@@ -271,7 +272,7 @@ interface FatturaElettronicaBody {
 | `TipoDocumento` | `TipoDocumento` | ✓ | Es. `"TD01"` fattura, `"TD04"` nota credito |
 | `Divisa` | `string` | ✓ | ISO 4217 — pattern `[A-Z]{3}`, es. `"EUR"` |
 | `Data` | `string` | ✓ | Formato `YYYY-MM-DD` |
-| `Numero` | `string` | ✓ | Max 20 caratteri — pattern `[a-zA-Z0-9/\-]{1,20}` |
+| `Numero` | `string` | ✓ | Max 20 caratteri ASCII stampabili, deve contenere almeno una cifra (SDI 00425) |
 | `ImportoTotaleDocumento` | `number` | — | Totale comprensivo di IVA |
 | `Causale` | `string \| string[]` | — | Max 200 caratteri per elemento |
 | `DatiRitenuta` | `DatiRitenuta \| DatiRitenuta[]` | — | Per professionisti con ritenuta |
@@ -424,6 +425,10 @@ Applicabile a `DatiOrdineAcquisto`, `DatiContratto`, `DatiConvenzione`, `DatiRic
 | `FormatoAttachment` | `string` | — | Max 10 caratteri |
 | `DescrizioneAttachment` | `string` | — | Max 100 caratteri |
 | `Attachment` | `string` | ✓ | Contenuto Base64 del file allegato |
+
+### Set di caratteri
+
+I campi testuali dell'XSD FatturaPA ammettono solo caratteri **Basic Latin e Latin-1** (lettere accentate comprese). Caratteri come `€`, `–`, le virgolette tipografiche `’ “ ”` o le emoji vengono segnalati con `INVALID_FORMAT`, indicando il campo e, dove possibile, il carattere sostitutivo (es. `€` → `EUR`).
 
 ---
 

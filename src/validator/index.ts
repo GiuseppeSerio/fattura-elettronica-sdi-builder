@@ -5,6 +5,7 @@ import { ok, err } from '../result.js';
 import { ValidationError } from '../errors/index.js';
 import { validateHeader } from './header.validator.js';
 import { validateBodies } from './body.validator.js';
+import { validateCharset } from './rules/charset.rules.js';
 
 // TipoDocumento che richiedono CessionarioCommittente con IdFiscaleIVA (SDI 00475)
 const SELF_INVOICE_CESSIONARIO_IVA = new Set(['TD16','TD17','TD18','TD19','TD20','TD22','TD23','TD28','TD29']);
@@ -94,6 +95,7 @@ export function validate(fattura: FatturaElettronica): Result<void, ValidationEr
     ...validateHeader(fattura.FatturaElettronicaHeader),
     ...validateBodies(fattura.FatturaElettronicaBody),
     ...validateCrossField(fattura),
+    ...validateCharset(fattura),
   ];
 
   return errors.length === 0 ? ok(undefined) : err(new ValidationError(errors));

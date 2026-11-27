@@ -57,7 +57,7 @@ describe('Regression · cross-field coherence', () => {
   it('TipoDocumento undefined emette MISSING_REQUIRED_FIELD', () => {
     const fattura = f({
       DatiGenerali: { DatiGeneraliDocumento: {
-        TipoDocumento: undefined as never, Divisa: 'EUR', Data: '2026-05-18', Numero: 'TD-UND',
+        TipoDocumento: undefined as never, Divisa: 'EUR', Data: '2026-05-18', Numero: 'TD-UND-1',
         ImportoTotaleDocumento: 122,
       }},
       DatiBeniServizi: { DettaglioLinee: [linea()], DatiRiepilogo: [riep()] },
@@ -90,7 +90,7 @@ describe('Regression · cross-field coherence', () => {
   it('ImportoBollo undefined (DatiBollo presente) emette MISSING_REQUIRED_FIELD', () => {
     const fattura = f(bodyStd({
       DatiGenerali: { DatiGeneraliDocumento: {
-        TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18', Numero: 'BOL-NOIMP',
+        TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18', Numero: 'BOL-NOIMP-1',
         DatiBollo: { BolloVirtuale: 'SI' } as never,
         ImportoTotaleDocumento: 122,
       }},
@@ -105,7 +105,7 @@ describe('Regression · cross-field coherence', () => {
   it('Natura "XYZ" (codice inesistente) viene segnalata', () => {
     const fattura = f({
       DatiGenerali: { DatiGeneraliDocumento: {
-        TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18', Numero: 'NAT-X', ImportoTotaleDocumento: 100,
+        TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18', Numero: 'NAT-X-1', ImportoTotaleDocumento: 100,
       }},
       DatiBeniServizi: {
         DettaglioLinee: [linea({ AliquotaIVA: 0, Natura: 'XYZ' as never })],
@@ -168,10 +168,10 @@ describe('Regression · cross-field coherence', () => {
     expect(validate(fattura).ok).toBe(false);
   });
 
-  it('DataScadenzaPagamento precedente alla Data del documento viene segnalata', () => {
+  it('DataScadenzaPagamento precedente alla Data del documento è ammessa (es. fattura dopo l\'incasso)', () => {
     const fattura = f(bodyStd({
       DatiGenerali: { DatiGeneraliDocumento: {
-        TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18', Numero: 'SCAD-KO', ImportoTotaleDocumento: 122,
+        TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18', Numero: 'SCAD-1', ImportoTotaleDocumento: 122,
       }},
       DatiPagamento: [{
         CondizioniPagamento: 'TP02',
@@ -182,7 +182,7 @@ describe('Regression · cross-field coherence', () => {
         }],
       }],
     }));
-    expect(validate(fattura).ok).toBe(false);
+    expect(validate(fattura).ok).toBe(true);
   });
 
   it('lotto con stesso Numero fattura su più body viene segnalato', () => {
@@ -206,7 +206,7 @@ describe('Regression · cross-field coherence', () => {
   it('Riepilogo IVA duplicato (stessa AliquotaIVA+Natura) viene segnalato', () => {
     const fattura = f({
       DatiGenerali: { DatiGeneraliDocumento: {
-        TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18', Numero: 'RIP-DUP', ImportoTotaleDocumento: 244,
+        TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18', Numero: 'RIP-DUP-1', ImportoTotaleDocumento: 244,
       }},
       DatiBeniServizi: {
         DettaglioLinee: [
@@ -236,7 +236,7 @@ describe('Regression · cross-field coherence', () => {
   it('DatiCassaPrevidenziale.AliquotaIVA negativa viene segnalata', () => {
     const fattura = f(bodyStd({
       DatiGenerali: { DatiGeneraliDocumento: {
-        TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18', Numero: 'CASSA-NEG', ImportoTotaleDocumento: 122,
+        TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18', Numero: 'CASSA-NEG-1', ImportoTotaleDocumento: 122,
         DatiCassaPrevidenziale: {
           TipoCassa: 'TC02', AlCassa: 4, ImportoContributoCassa: 40, AliquotaIVA: -22,
         },
@@ -248,7 +248,7 @@ describe('Regression · cross-field coherence', () => {
   it('PrezzoUnitario = 0 deve essere ammesso (omaggio)', () => {
     const fattura = f(bodyStd({
       DatiGenerali: { DatiGeneraliDocumento: {
-        TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18', Numero: 'OMAG', ImportoTotaleDocumento: 0,
+        TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18', Numero: 'OMAG-1', ImportoTotaleDocumento: 0,
       }},
       DatiBeniServizi: {
         DettaglioLinee: [linea({ PrezzoUnitario: 0, PrezzoTotale: 0, AliquotaIVA: 0, Natura: 'N1' })],
@@ -262,7 +262,7 @@ describe('Regression · cross-field coherence', () => {
     const fattura = f(bodyStd({
       DatiGenerali: {
         DatiGeneraliDocumento: {
-          TipoDocumento: 'TD24', Divisa: 'EUR', Data: '2026-05-18', Numero: 'DDT-FUT', ImportoTotaleDocumento: 122,
+          TipoDocumento: 'TD24', Divisa: 'EUR', Data: '2026-05-18', Numero: 'DDT-FUT-1', ImportoTotaleDocumento: 122,
         },
         DatiDDT: [{ NumeroDDT: 'DDT-1', DataDDT: '2027-01-01' }],
       },

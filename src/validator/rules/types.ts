@@ -91,13 +91,20 @@ export function partitaIvaIT(value: string | undefined, field: string): FieldErr
   return pattern(value, /^\d{11}$/, field, 'Partita IVA italiana non valida (attese 11 cifre)');
 }
 
-/** Codice fiscale italiano: 11 cifre (società) o 16 alfanumerici (persona fisica) */
+/**
+ * Codice fiscale italiano: 11 cifre (società) o 16 caratteri (persona fisica).
+ * Nelle posizioni numeriche del CF a 16 caratteri sono ammesse anche le lettere
+ * L M N P Q R S T U V, usate per i casi di omocodia.
+ */
+const CF_NUM = '[0-9LMNPQRSTUV]';
+const CF_REGEX = new RegExp(`^([0-9]{11}|[A-Z]{6}${CF_NUM}{2}[A-Z]${CF_NUM}{2}[A-Z]${CF_NUM}{3}[A-Z])$`);
+
 export function codiceFiscaleIT(value: string | undefined, field: string): FieldError[] {
   return pattern(
     value,
-    /^([0-9]{11}|[A-Z]{6}[0-9]{2}[A-Z][0-9]{2}[A-Z][0-9]{3}[A-Z])$/,
+    CF_REGEX,
     field,
-    'Codice fiscale non valido (attese 11 cifre o 16 caratteri alfanumerici)',
+    'Codice fiscale non valido (attese 11 cifre o 16 caratteri maiuscoli nel formato del CF persona fisica)',
   );
 }
 
@@ -205,12 +212,20 @@ export function isoValuta(value: string | undefined, field: string): FieldError[
   return pattern(value, /^[A-Z]{3}$/, field, 'Codice valuta non valido (atteso ISO 4217, es. "EUR")');
 }
 
-/** Numero fattura SDI: alfanumerico + / e - max 20 caratteri */
+/**
+ * Numero fattura: String20Type dell'XSD (caratteri Basic Latin stampabili, max 20)
+ * e almeno una cifra (SDI 00425).
+ */
 export function numeroFattura(value: string | undefined, field: string): FieldError[] {
-  return [
+  if (!value) return [];
+  const errors = [
     ...maxLength(value, 20, field),
-    ...pattern(value, /^[a-zA-Z0-9/\-]{1,20}$/, field, 'Numero documento non valido (caratteri ammessi: lettere, cifre, / e -)'),
+    ...pattern(value, /^[\x20-\x7E]+$/, field, 'Numero documento non valido (ammessi solo caratteri ASCII stampabili)'),
   ];
+  if (!/[0-9]/.test(value)) {
+    errors.push({ field, code: 'INVALID_FORMAT', message: 'Numero documento deve contenere almeno un carattere numerico (SDI 00425)' });
+  }
+  return errors;
 }
 
 /** Codice destinatario SDI: esattamente 7 caratteri alfanumerici maiuscoli */

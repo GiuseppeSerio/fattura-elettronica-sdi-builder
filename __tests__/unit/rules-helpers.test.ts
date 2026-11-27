@@ -64,6 +64,8 @@ describe('codiceFiscaleIT()', () => {
   it('ok con CF persona fisica 16 caratteri', ()        => expect(codiceFiscaleIT('RSSMRA80A01H501Z', f)).toHaveLength(0));
   it('errore con 10 caratteri', ()                     => expect(codiceFiscaleIT('0123456789', f)[0]?.code).toBe('INVALID_FORMAT'));
   it('errore con 17 caratteri', ()                     => expect(codiceFiscaleIT('RSSMRA80A01H501ZZ', f)[0]?.code).toBe('INVALID_FORMAT'));
+  it('ok con CF omocodico', ()                          => expect(codiceFiscaleIT('RSSMRA85T10A5LPS', f)).toHaveLength(0));
+  it('errore con lettera non da omocodia in posizione numerica', () => expect(codiceFiscaleIT('RSSMRA8AT10A562S', f)[0]?.code).toBe('INVALID_FORMAT'));
 });
 
 describe('cap()', () => {
@@ -97,7 +99,9 @@ describe('numeroFattura()', () => {
   it('ok con formato valido', ()          => expect(numeroFattura('FT-2026-001', f)).toHaveLength(0));
   it('ok con solo cifre', ()              => expect(numeroFattura('20260001', f)).toHaveLength(0));
   it('errore se supera 20 caratteri', ()  => expect(numeroFattura('a'.repeat(21), f).some(e => e.code === 'EXCEEDS_MAX_LENGTH')).toBe(true));
-  it('errore con caratteri non ammessi', ()=> expect(numeroFattura('FT 2026 001', f)[0]?.code).toBe('INVALID_FORMAT'));
+  it('ok con spazi e underscore (ammessi da String20Type)', () => expect(numeroFattura('FT 2026_001', f)).toHaveLength(0));
+  it('errore con caratteri non ASCII', ()  => expect(numeroFattura('FT€1', f)[0]?.code).toBe('INVALID_FORMAT'));
+  it('errore senza cifre (SDI 00425)', ()   => expect(numeroFattura('ABC', f).some(e => /00425/.test(e.message))).toBe(true));
 });
 
 describe('codiceDestinatario()', () => {

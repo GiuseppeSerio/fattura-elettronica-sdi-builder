@@ -78,7 +78,7 @@ describe('Regression · input validation', () => {
   it('ImportoPagamento = NaN viene segnalato', () => {
     const fattura = f({
       DatiGenerali: { DatiGeneraliDocumento: {
-        TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18', Numero: 'P-NAN',
+        TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18', Numero: 'P-NAN-1',
         ImportoTotaleDocumento: 122,
       }},
       DatiBeniServizi: { DettaglioLinee: [linea()], DatiRiepilogo: [riep()] },
@@ -161,5 +161,52 @@ describe('Regression · input validation', () => {
       expect(xml.value).toContain('&amp;');
       expect(xml.value).not.toContain('<A>');
     }
+  });
+});
+
+describe('Regressioni code review 2026-11 — regole formali', () => {
+  const base = (): FatturaElettronica => ({
+    FatturaElettronicaHeader: headerIT(),
+    FatturaElettronicaBody: bodyStd(),
+  });
+  const messaggi = (f: FatturaElettronica): string => {
+    const r = validate(f);
+    return r.ok ? '' : r.error.fields.map(e => `${e.field}: ${e.message}`).join('\n');
+  };
+
+  it('XXXXXXX verso cessionario italiano è rifiutato', () => {
+    const f = base();
+    f.FatturaElettronicaHeader.DatiTrasmissione.CodiceDestinatario = 'XXXXXXX';
+    expect(messaggi(f)).toMatch(/riservato ai destinatari esteri/);
+  });
+
+  it('XXXXXXX verso privato italiano senza P.IVA è rifiutato (paese dalla Sede)', () => {
+    const f = base();
+    const cc = f.FatturaElettronicaHeader.CessionarioCommittente;
+    f.FatturaElettronicaHeader.DatiTrasmissione.CodiceDestinatario = 'XXXXXXX';
+    delete cc.DatiAnagrafici.IdFiscaleIVA;
+    cc.DatiAnagrafici.CodiceFiscale = 'RSSMRA80A01H501Z';
+    cc.DatiAnagrafici.Anagrafica = { Nome: 'Mario', Cognome: 'Rossi' };
+    expect(messaggi(f)).toMatch(/riservato ai destinatari esteri/);
+  });
+
+  it('CF omocodico del cessionario è accettato', () => {
+    const f = base();
+    f.FatturaElettronicaHeader.CessionarioCommittente.DatiAnagrafici.CodiceFiscale = 'RSSMRA85T10A5LPS';
+    expect(validate(f).ok).toBe(true);
+  });
+
+  it.each(['Caffè & "virgolette"', 'Prezzo in EUR', 'Ñandú - Größe'])('testo Latin-1 ammesso: %s', txt => {
+    const f = base();
+    (f.FatturaElettronicaBody as FatturaElettronicaBody).DatiBeniServizi.DettaglioLinee[0]!.Descrizione = txt;
+    expect(validate(f).ok).toBe(true);
+  });
+
+  it.each([['€', /U\+20AC.*EUR/], ['😀', /U\+1F600/], ['’', /U\+2019/]])('carattere non Latin-1 %s rifiutato', (ch, re) => {
+    const f = base();
+    (f.FatturaElettronicaBody as FatturaElettronicaBody).DatiBeniServizi.DettaglioLinee[0]!.Descrizione = `Servizio ${ch}`;
+    const msg = messaggi(f);
+    expect(msg).toMatch(re);
+    expect(msg).toMatch(/DettaglioLinee\[0\]\.Descrizione/);
   });
 });

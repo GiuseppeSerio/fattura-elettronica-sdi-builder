@@ -149,7 +149,7 @@ describe('E2E · Edge case SDI', () => {
     const fattura = f({
       DatiGenerali: { DatiGeneraliDocumento: {
         TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18',
-        Numero: 'IMPON-KO', ImportoTotaleDocumento: 244,
+        Numero: 'IMPON-KO-1', ImportoTotaleDocumento: 244,
       }},
       DatiBeniServizi: {
         DettaglioLinee: [linea({ PrezzoTotale: 100 })],
@@ -164,7 +164,7 @@ describe('E2E · Edge case SDI', () => {
     const fattura = f({
       DatiGenerali: { DatiGeneraliDocumento: {
         TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18',
-        Numero: 'TOTDOC-KO', ImportoTotaleDocumento: 999,
+        Numero: 'TOTDOC-KO-1', ImportoTotaleDocumento: 999,
       }},
       DatiBeniServizi: { DettaglioLinee: [linea()], DatiRiepilogo: [riep()] },
     });
@@ -179,7 +179,7 @@ describe('E2E · Edge case SDI', () => {
       FatturaElettronicaBody: {
         DatiGenerali: { DatiGeneraliDocumento: {
           TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18',
-          Numero: 'PROV-KO', ImportoTotaleDocumento: 122,
+          Numero: 'PROV-KO-1', ImportoTotaleDocumento: 122,
         }},
         DatiBeniServizi: { DettaglioLinee: [linea()], DatiRiepilogo: [riep()] },
       },
@@ -191,7 +191,7 @@ describe('E2E · Edge case SDI', () => {
     const fattura = f({
       DatiGenerali: { DatiGeneraliDocumento: {
         TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18',
-        Numero: 'PER-KO', ImportoTotaleDocumento: 122,
+        Numero: 'PER-KO-1', ImportoTotaleDocumento: 122,
       }},
       DatiBeniServizi: {
         DettaglioLinee: [linea({ DataInizioPeriodo: '2026-06-30', DataFinePeriodo: '2026-06-01' })],
@@ -205,7 +205,7 @@ describe('E2E · Edge case SDI', () => {
     const fattura = f({
       DatiGenerali: { DatiGeneraliDocumento: {
         TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18',
-        Numero: 'DEC-KO', ImportoTotaleDocumento: 122,
+        Numero: 'DEC-KO-1', ImportoTotaleDocumento: 122,
       }},
       DatiBeniServizi: {
         DettaglioLinee: [linea({ PrezzoUnitario: 100.123456789, PrezzoTotale: 100.12 })],
@@ -220,7 +220,7 @@ describe('E2E · Edge case SDI', () => {
     const fattura = f({
       DatiGenerali: { DatiGeneraliDocumento: {
         TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18',
-        Numero: 'BIG-KO', ImportoTotaleDocumento: 100,
+        Numero: 'BIG-KO-1', ImportoTotaleDocumento: 100,
       }},
       DatiBeniServizi: {
         DettaglioLinee: [linea({ Quantita: big, PrezzoUnitario: 0.01, PrezzoTotale: 100 })],

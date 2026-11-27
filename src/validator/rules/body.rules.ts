@@ -40,19 +40,8 @@ function validateCrossDates(body: FatturaElettronicaBody, base: string): FieldEr
     }
   });
 
-  // DataScadenzaPagamento non può essere precedente alla Data del documento
-  body.DatiPagamento?.forEach((dp, i) => {
-    dp.DettaglioPagamento.forEach((det, j) => {
-      if (det.DataScadenzaPagamento && /^\d{4}-\d{2}-\d{2}$/.test(det.DataScadenzaPagamento)
-          && det.DataScadenzaPagamento < dataDoc) {
-        errors.push({
-          field: `${base}.DatiPagamento[${i}].DettaglioPagamento[${j}].DataScadenzaPagamento`,
-          code: 'INVALID_VALUE',
-          message: `DataScadenzaPagamento (${det.DataScadenzaPagamento}) non può essere precedente alla Data del documento (${dataDoc})`,
-        });
-      }
-    });
-  });
+  // Nota: DataScadenzaPagamento precedente alla Data del documento NON è un errore:
+  // SDI non lo controlla ed è legittimo (es. fattura emessa dopo l'incasso).
 
   return errors;
 }
