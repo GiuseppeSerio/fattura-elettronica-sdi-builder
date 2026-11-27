@@ -1,8 +1,9 @@
-import type { DettaglioLinee, ScontoMaggiorazione } from '../../../types/index.js';
+import type { DettaglioLinee } from '../../../types/index.js';
 import type { FieldError } from '../../../errors/index.js';
-import { required, maxLength, dateFormat, percentuale, numericField, enumValue } from '../types.js';
+import { required, maxLength, dateFormat, numericField, enumValue } from '../types.js';
 import { TIPO_CESSIONE_PRESTAZIONE, NATURA, NATURA_DEPRECATA } from '../../../enums.js';
 import { roundHalfUp } from '../../../utils/round.js';
+import { validateScontoMaggiorazione } from './sconto.rules.js';
 
 const PRICE_TOLERANCE = 0.01; // ±1 centesimo (SDI 00423)
 
@@ -21,17 +22,6 @@ function calcolaPrezzoTotaleAtteso(linea: DettaglioLinee): number | undefined {
     }
   }
   return roundHalfUp(base);
-}
-
-function validateScontoMaggiorazione(sm: ScontoMaggiorazione, path: string): FieldError[] {
-  const errors: FieldError[] = [];
-  if (sm.Percentuale === undefined && sm.Importo === undefined) {
-    errors.push({ field: path, code: 'MISSING_REQUIRED_FIELD', message: 'Obbligatorio: Percentuale oppure Importo' });
-  }
-  errors.push(...percentuale(sm.Percentuale, `${path}.Percentuale`));
-  errors.push(...numericField(sm.Percentuale, 6, 2, `${path}.Percentuale`));
-  errors.push(...numericField(sm.Importo, 15, 8, `${path}.Importo`));
-  return errors;
 }
 
 function validateSingolaLinea(linea: DettaglioLinee, path: string): FieldError[] {

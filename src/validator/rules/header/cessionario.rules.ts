@@ -8,7 +8,7 @@ import {
   codiceFiscaleIT,
   pattern,
 } from '../types.js';
-import { validateIndirizzo } from './cedente.rules.js';
+import { validateIndirizzo } from './indirizzo.rules.js';
 
 const BASE = 'FatturaElettronicaHeader.CessionarioCommittente';
 

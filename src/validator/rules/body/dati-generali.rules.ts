@@ -3,7 +3,6 @@ import type {
   DatiRitenuta,
   DatiBollo,
   DatiCassaPrevidenziale,
-  ScontoMaggiorazione,
   DatiDocumentoCorrelato,
   DatiDDT,
 } from '../../../types/index.js';
@@ -20,6 +19,7 @@ import {
   enumValue,
 } from '../types.js';
 import { TIPO_DOCUMENTO, TIPO_RITENUTA, CAUSALE_PAGAMENTO, TIPO_CASSA, NATURA } from '../../../enums.js';
+import { validateScontoMaggiorazione } from './sconto.rules.js';
 
 // ---- DatiRitenuta ----------------------------------------------------------
 
@@ -64,19 +64,6 @@ function validateDatiCassaPrevidenziale(c: DatiCassaPrevidenziale, path: string)
   if (c.AliquotaIVA === 0 && !c.Natura) errors.push({ field: `${path}.Natura`, code: 'MISSING_NATURA', message: 'Natura obbligatoria quando AliquotaIVA è 0' });
   errors.push(...enumValue(c.Natura, NATURA, `${path}.Natura`));
   errors.push(...maxLength(c.RiferimentoAmministrazione, 20, `${path}.RiferimentoAmministrazione`));
-  return errors;
-}
-
-// ---- ScontoMaggiorazione ---------------------------------------------------
-
-function validateScontoMaggiorazione(sm: ScontoMaggiorazione, path: string): FieldError[] {
-  const errors: FieldError[] = [];
-  if (sm.Percentuale === undefined && sm.Importo === undefined) {
-    errors.push({ field: path, code: 'MISSING_REQUIRED_FIELD', message: 'Obbligatorio: Percentuale oppure Importo' });
-  }
-  errors.push(...percentuale(sm.Percentuale, `${path}.Percentuale`));
-  errors.push(...numericField(sm.Percentuale, 6, 2, `${path}.Percentuale`));
-  errors.push(...numericField(sm.Importo, 15, 8, `${path}.Importo`));
   return errors;
 }
 
