@@ -29,7 +29,7 @@ function validateSingoloRiepilogo(r: DatiRiepilogo, path: string): FieldError[] 
   errors.push(...numericField(r.ImponibileImporto, 15, 2, `${path}.ImponibileImporto`));
   if (r.Imposta === undefined)            errors.push({ field: `${path}.Imposta`,           code: 'MISSING_REQUIRED_FIELD', message: 'Campo obbligatorio' });
   errors.push(...numericField(r.Imposta, 15, 2, `${path}.Imposta`));
-  errors.push(...numericField(r.SpeseAccessorie, 15, 8, `${path}.SpeseAccessorie`));
+  errors.push(...numericField(r.SpeseAccessorie, 15, 2, `${path}.SpeseAccessorie`));
   errors.push(...numericField(r.Arrotondamento, 21, 8, `${path}.Arrotondamento`));
 
   if (r.AliquotaIVA === 0 && !r.Natura) {

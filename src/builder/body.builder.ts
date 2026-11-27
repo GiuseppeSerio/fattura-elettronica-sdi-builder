@@ -16,6 +16,13 @@ export function buildBody(parent: XMLBuilder, body: FatturaElettronicaBody): voi
   }
   datiBeni.up();
 
+  if (body.DatiVeicoli) {
+    const v = node.ele('DatiVeicoli');
+    v.ele('Data').txt(body.DatiVeicoli.Data).up();
+    v.ele('TotalePercorso').txt(body.DatiVeicoli.TotalePercorso).up();
+    v.up();
+  }
+
   for (const dp of body.DatiPagamento ?? []) {
     buildDatiPagamento(node, dp);
   }

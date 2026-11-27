@@ -142,7 +142,7 @@ export function validateDatiGenerali(dg: DatiGenerali, base: string): FieldError
 
   // ImportoTotaleDocumento e Arrotondamento
   errors.push(...numericField(dgd.ImportoTotaleDocumento, 15, 2, `${p}.ImportoTotaleDocumento`));
-  errors.push(...numericField(dgd.Arrotondamento, 21, 8, `${p}.Arrotondamento`));
+  errors.push(...numericField(dgd.Arrotondamento, 15, 2, `${p}.Arrotondamento`));
 
   // Documenti correlati
   const corrNames: Array<keyof typeof dg> = ['DatiOrdineAcquisto', 'DatiContratto', 'DatiConvenzione', 'DatiRicezione', 'DatiFattureCollegate'];

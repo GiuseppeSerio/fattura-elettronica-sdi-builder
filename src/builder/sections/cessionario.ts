@@ -1,6 +1,7 @@
 import type { XMLBuilder } from 'xmlbuilder2/lib/interfaces.js';
 import type { CessionarioCommittente } from '../../types/index.js';
 import { buildIndirizzo } from './indirizzo.js';
+import { buildAnagrafica, buildIdFiscale } from './anagrafica.js';
 
 export function buildCessionarioCommittente(parent: XMLBuilder, cc: CessionarioCommittente): void {
   const node = parent.ele('CessionarioCommittente');
@@ -8,20 +9,12 @@ export function buildCessionarioCommittente(parent: XMLBuilder, cc: CessionarioC
   const da = node.ele('DatiAnagrafici');
 
   if (cc.DatiAnagrafici.IdFiscaleIVA) {
-    const idIVA = da.ele('IdFiscaleIVA');
-    idIVA.ele('IdPaese').txt(cc.DatiAnagrafici.IdFiscaleIVA.IdPaese).up();
-    idIVA.ele('IdCodice').txt(cc.DatiAnagrafici.IdFiscaleIVA.IdCodice).up();
-    idIVA.up();
+    buildIdFiscale(da, 'IdFiscaleIVA', cc.DatiAnagrafici.IdFiscaleIVA);
   }
 
   if (cc.DatiAnagrafici.CodiceFiscale) da.ele('CodiceFiscale').txt(cc.DatiAnagrafici.CodiceFiscale).up();
 
-  const ana = da.ele('Anagrafica');
-  const a = cc.DatiAnagrafici.Anagrafica;
-  if (a.Denominazione) ana.ele('Denominazione').txt(a.Denominazione).up();
-  if (a.Nome) ana.ele('Nome').txt(a.Nome).up();
-  if (a.Cognome) ana.ele('Cognome').txt(a.Cognome).up();
-  ana.up();
+  buildAnagrafica(da, cc.DatiAnagrafici.Anagrafica);
 
   da.up();
 
@@ -33,6 +26,19 @@ export function buildCessionarioCommittente(parent: XMLBuilder, cc: CessionarioC
     const so = node.ele('StabileOrganizzazione');
     buildIndirizzo(so, cc.StabileOrganizzazione);
     so.up();
+  }
+
+  if (cc.RappresentanteFiscale) {
+    const rf = cc.RappresentanteFiscale;
+    const n = node.ele('RappresentanteFiscale');
+    buildIdFiscale(n, 'IdFiscaleIVA', rf.IdFiscaleIVA);
+    if (rf.Denominazione) {
+      n.ele('Denominazione').txt(rf.Denominazione).up();
+    } else {
+      if (rf.Nome) n.ele('Nome').txt(rf.Nome).up();
+      if (rf.Cognome) n.ele('Cognome').txt(rf.Cognome).up();
+    }
+    n.up();
   }
 
   node.up();
