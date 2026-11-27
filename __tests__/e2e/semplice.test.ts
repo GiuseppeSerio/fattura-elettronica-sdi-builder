@@ -214,6 +214,37 @@ describe('creaFattura — errori con nomi semplici', () => {
   });
 });
 
+describe('regressioni simulazione 2026-11', () => {
+  it('TD07–TD11 rifiutati con spiegazione', () => {
+    const e = ko(creaFattura(base({ tipo: 'TD07' as never })));
+    expect(e.errori[0]).toMatchObject({ campo: 'tipo' });
+    expect(e.errori[0]!.messaggio).toMatch(/semplificata/);
+  });
+
+  it('cassa: le spese anticipate N1 non entrano nella base', () => {
+    const e = ok(creaFattura(base({
+      righe: [{ descrizione: 'Onorario', prezzo: 1000, iva: 22 }, { descrizione: 'Spese art. 15', prezzo: 100, iva: 0, natura: 'N1', soggettaRitenuta: false }],
+      cassa: { tipo: 'TC01', percentuale: 4 },
+    })));
+    expect(tag(e.xml, 'ImponibileCassa')).toBe('1000.00');
+    expect(tag(e.xml, 'ImportoContributoCassa')).toBe('40.00');
+  });
+
+  it('San Marino: codice destinatario 2R4GTO8 di default', () => {
+    const e = ok(creaFattura(base({
+      cliente: { piva: 'SM12345', paese: 'SM', denominazione: 'Titano Srl', indirizzo: { via: 'Via 1', comune: 'San Marino', nazione: 'SM' } },
+      righe: [{ descrizione: 'Arredi', prezzo: 100, iva: 0, natura: 'N3.3' }],
+    })));
+    expect(tag(e.xml, 'CodiceDestinatario')).toBe('2R4GTO8');
+  });
+
+  it('tipi sbagliati: messaggio con suggerimento', () => {
+    const e = ko(creaFattura(base({ righe: [{ descrizione: 'X', prezzo: '100,50' as never, iva: 22 }] })));
+    expect(e.errori[0]).toMatchObject({ campo: 'righe[0].prezzo' });
+    expect(e.errori[0]!.messaggio).toMatch(/100\.50/);
+  });
+});
+
 describe('progressivo e nome file', () => {
   it('è deterministico, di 5 caratteri e cambia con l\'anno', () => {
     expect(progressivoDa('FT-2026-001', '2026-05-18')).toBe(progressivoDa('FT-2026-001', '2026-05-18'));

@@ -11,7 +11,7 @@ import type {
   Indirizzo,
 } from '../types/index.js';
 import type { TipoDocumento, ModalitaPagamento, EsigibilitaIVA, NaturaIVA } from '../enums.js';
-import { TIPO_DOCUMENTO, MODALITA_PAGAMENTO } from '../enums.js';
+import { TIPO_DOCUMENTO, TIPO_DOCUMENTO_NON_ORDINARIO, MODALITA_PAGAMENTO } from '../enums.js';
 import { roundHalfUp, calcolaImposta } from '../utils/round.js';
 import { today } from '../defaults/documento.defaults.js';
 import type {
@@ -44,6 +44,17 @@ const MODALITA: Record<string, ModalitaPagamento> = {
 const ESIGIBILITA: Record<string, EsigibilitaIVA> = { immediata: 'I', differita: 'D', split: 'S' };
 
 const RIF_FORFETTARIO = 'Operazione effettuata ai sensi dell\'art. 1, commi 54-89, L. 190/2014 - Regime forfettario';
+
+/** Codice destinatario dell'Ufficio Tributario di San Marino per le fatture verso operatori sammarinesi. */
+export const CODICE_SAN_MARINO = '2R4GTO8';
+
+/**
+ * Una riga concorre alla base della cassa previdenziale salvo indicazione contraria.
+ * Le spese anticipate escluse dalla base IVA (natura N1, art. 15) non ne fanno parte.
+ */
+function soggettaCassa(r: { soggettaCassa?: boolean; natura?: string }): boolean {
+  return r.soggettaCassa ?? r.natura !== 'N1';
+}
 
 /** Soglia oltre la quale, su importi senza IVA, è di norma dovuto il bollo. */
 const SOGLIA_BOLLO = 77.47;
@@ -135,6 +146,78 @@ export function progressivoDa(numero: string, data: string): string {
   return valore.toString(36).toUpperCase().padStart(5, '0');
 }
 
+// ---- Controllo dei tipi ----------------------------------------------------
+
+type Tipo = 'testo' | 'numero' | 'booleano' | 'oggetto' | 'lista';
+
+const NOMI_TIPO: Record<Tipo, string> = {
+  testo: 'un testo', numero: 'un numero', booleano: 'true o false', oggetto: 'un oggetto', lista: 'una lista',
+};
+
+function tipoRicevuto(v: unknown): string {
+  if (v === null) return 'null';
+  if (Array.isArray(v)) return 'una lista';
+  if (v instanceof Date) return 'un oggetto Date';
+  if (typeof v === 'number' && !Number.isFinite(v)) return String(v);
+  return { string: 'un testo', number: 'un numero', boolean: 'un booleano', object: 'un oggetto' }[typeof v as string] ?? typeof v;
+}
+
+function conforme(v: unknown, t: Tipo): boolean {
+  switch (t) {
+    case 'testo': return typeof v === 'string';
+    case 'numero': return typeof v === 'number' && Number.isFinite(v);
+    case 'booleano': return typeof v === 'boolean';
+    case 'oggetto': return v !== null && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date);
+    case 'lista': return Array.isArray(v);
+  }
+}
+
+/** Schema dei campi facoltativi di ogni sezione: nome → tipo atteso. */
+const SCHEMA_INDIRIZZO: Record<string, Tipo> = { via: 'testo', civico: 'testo', cap: 'testo', comune: 'testo', provincia: 'testo', nazione: 'testo' };
+const SCHEMA_SOGGETTO: Record<string, Tipo> = {
+  piva: 'testo', paese: 'testo', denominazione: 'testo', nome: 'testo', cognome: 'testo', codiceFiscale: 'testo',
+  regimeFiscale: 'testo', codiceDestinatario: 'testo', pec: 'testo', indirizzo: 'oggetto', rea: 'oggetto', contatti: 'oggetto',
+};
+const SCHEMA_RIGA: Record<string, Tipo> = {
+  descrizione: 'testo', quantita: 'numero', unitaMisura: 'testo', prezzo: 'numero', iva: 'numero', natura: 'testo',
+  riferimentoNormativo: 'testo', sconto: 'numero', codice: 'testo', soggettaRitenuta: 'booleano', soggettaCassa: 'booleano',
+  dataInizio: 'testo', dataFine: 'testo',
+};
+const SCHEMA_FATTURA: Record<string, Tipo> = {
+  fornitore: 'oggetto', cliente: 'oggetto', numero: 'testo', data: 'testo', tipo: 'testo', righe: 'lista',
+  ritenuta: 'oggetto', cassa: 'oggetto', bollo: 'booleano', pagamento: 'oggetto', esigibilitaIva: 'testo',
+  ordine: 'oggetto', contratto: 'oggetto', convenzione: 'oggetto', fatturaCollegata: 'oggetto', ddt: 'lista',
+  divisa: 'testo', progressivoInvio: 'testo', trasmittente: 'oggetto',
+};
+const SCHEMA_RIFERIMENTO: Record<string, Tipo> = { numero: 'testo', data: 'testo', cig: 'testo', cup: 'testo' };
+const SOTTO: Record<string, Record<string, Tipo>> = {
+  ritenuta: { percentuale: 'numero', tipo: 'testo', causale: 'testo' },
+  cassa: { tipo: 'testo', percentuale: 'numero', iva: 'numero', natura: 'testo', soggettaRitenuta: 'booleano' },
+  pagamento: { modalita: 'testo', iban: 'testo', scadenza: 'testo', rate: 'lista', istituto: 'testo', beneficiario: 'testo' },
+  ordine: SCHEMA_RIFERIMENTO, contratto: SCHEMA_RIFERIMENTO, convenzione: SCHEMA_RIFERIMENTO,
+  fatturaCollegata: { numero: 'testo', data: 'testo' },
+  trasmittente: { paese: 'testo', codice: 'testo' },
+};
+
+function controllaTipi(oggetto: Record<string, unknown>, schema: Record<string, Tipo>, prefisso: string, errori: ErroreFattura[]): void {
+  for (const [campo, tipo] of Object.entries(schema)) {
+    const v = oggetto[campo];
+    if (v === undefined) continue;
+    if (!conforme(v, tipo)) {
+      const percorso = prefisso ? `${prefisso}.${campo}` : campo;
+      let suggerimento = '';
+      if (tipo === 'numero' && typeof v === 'string') {
+        suggerimento = /^-?\d+,\d+$/.test(v.trim())
+          ? ` — scrivi ${v.trim().replace(',', '.')} (numero, con il punto)`
+          : /^-?\d+(\.\d+)?$/.test(v.trim()) ? ` — scrivi ${v.trim()} senza virgolette` : '';
+      }
+      if (tipo === 'testo' && typeof v === 'number') suggerimento = ` — scrivi '${v}' tra virgolette`;
+      if (tipo === 'testo' && v instanceof Date) suggerimento = ' — usa una stringa YYYY-MM-DD';
+      errori.push({ campo: percorso, messaggio: `Deve essere ${NOMI_TIPO[tipo]}, ricevuto ${tipoRicevuto(v)}${suggerimento}`, codice: 'INVALID_FORMAT' });
+    }
+  }
+}
+
 // ---- Controlli preliminari: ciò che impedisce di calcolare la fattura ------
 
 export function controlliPreliminari(input: FatturaSemplice): ErroreFattura[] {
@@ -143,10 +226,48 @@ export function controlliPreliminari(input: FatturaSemplice): ErroreFattura[] {
     errori.push({ campo, messaggio, codice });
   };
 
-  if (!input || typeof input !== 'object') {
-    e('', 'I dati della fattura sono obbligatori');
+  if (!conforme(input, 'oggetto')) {
+    e('', 'I dati della fattura sono obbligatori e devono essere un oggetto');
     return errori;
   }
+
+  // Tipi di ogni campo: un tipo sbagliato impedisce i calcoli, quindi ci fermiamo qui
+  const rec = input as unknown as Record<string, unknown>;
+  controllaTipi(rec, SCHEMA_FATTURA, '', errori);
+  for (const soggetto of ['fornitore', 'cliente']) {
+    const sog = rec[soggetto];
+    if (!conforme(sog, 'oggetto')) continue;
+    controllaTipi(sog as Record<string, unknown>, SCHEMA_SOGGETTO, soggetto, errori);
+    const ind = (sog as Record<string, unknown>)['indirizzo'];
+    if (conforme(ind, 'oggetto')) controllaTipi(ind as Record<string, unknown>, SCHEMA_INDIRIZZO, `${soggetto}.indirizzo`, errori);
+  }
+  for (const [sezione, schema] of Object.entries(SOTTO)) {
+    const v = rec[sezione];
+    if (conforme(v, 'oggetto')) controllaTipi(v as Record<string, unknown>, schema, sezione, errori);
+  }
+  if (Array.isArray(rec['righe'])) {
+    (rec['righe'] as unknown[]).forEach((r, i) => {
+      if (conforme(r, 'oggetto')) controllaTipi(r as Record<string, unknown>, SCHEMA_RIGA, `righe[${i}]`, errori);
+    });
+  }
+  const rate = conforme(rec['pagamento'], 'oggetto') ? (rec['pagamento'] as Record<string, unknown>)['rate'] : undefined;
+  if (Array.isArray(rate)) {
+    rate.forEach((r, i) => {
+      if (!conforme(r, 'oggetto')) errori.push({ campo: `pagamento.rate[${i}]`, messaggio: 'Ogni rata deve essere un oggetto { scadenza, importo }', codice: 'INVALID_VALUE' });
+      else controllaTipi(r as Record<string, unknown>, { scadenza: 'testo', importo: 'numero' }, `pagamento.rate[${i}]`, errori);
+    });
+  }
+  if (Array.isArray(rec['ddt'])) {
+    (rec['ddt'] as unknown[]).forEach((d, i) => {
+      if (!conforme(d, 'oggetto')) errori.push({ campo: `ddt[${i}]`, messaggio: 'Ogni DDT deve essere un oggetto { numero, data }', codice: 'INVALID_VALUE' });
+      else controllaTipi(d as Record<string, unknown>, { numero: 'testo', data: 'testo' }, `ddt[${i}]`, errori);
+    });
+  }
+  const causale = rec['causale'];
+  if (causale !== undefined && !(typeof causale === 'string' || (Array.isArray(causale) && causale.every(c => typeof c === 'string')))) {
+    e('causale', 'Deve essere un testo o una lista di testi', 'INVALID_FORMAT');
+  }
+  if (errori.length) return errori;
   if (!input.fornitore) e('fornitore', 'Campo obbligatorio');
   else {
     if (!input.fornitore.piva) e('fornitore.piva', 'Campo obbligatorio');
@@ -155,9 +276,21 @@ export function controlliPreliminari(input: FatturaSemplice): ErroreFattura[] {
   if (!input.cliente) e('cliente', 'Campo obbligatorio');
   else if (!input.cliente.indirizzo) e('cliente.indirizzo', 'Campo obbligatorio');
   if (!input.numero) e('numero', 'Campo obbligatorio');
+  if (input.ritenuta && input.ritenuta.percentuale === undefined) e('ritenuta.percentuale', 'Campo obbligatorio (es. 20)');
+  if (input.cassa) {
+    if (input.cassa.tipo === undefined) e('cassa.tipo', 'Campo obbligatorio (es. "TC22")');
+    if (input.cassa.percentuale === undefined) e('cassa.percentuale', 'Campo obbligatorio (es. 4)');
+  }
+  input.pagamento?.rate?.forEach((r, i) => {
+    if (r.importo === undefined) e(`pagamento.rate[${i}].importo`, 'Campo obbligatorio');
+    if (r.scadenza === undefined) e(`pagamento.rate[${i}].scadenza`, 'Campo obbligatorio');
+  });
 
   if (input.tipo !== undefined && !tipoDocumento(input.tipo)) {
-    e('tipo', `Tipo documento non riconosciuto: "${input.tipo}". Usa ${Object.keys(TIPI).map(k => `"${k}"`).join(', ')} oppure un codice TD01–TD29`, 'INVALID_VALUE');
+    const motivo = TIPO_DOCUMENTO_NON_ORDINARIO[input.tipo];
+    e('tipo', motivo
+      ? `${input.tipo} è il codice della ${motivo}: non è ammesso nella fattura ordinaria`
+      : `Tipo documento non riconosciuto: "${input.tipo}". Usa ${Object.keys(TIPI).map(k => `"${k}"`).join(', ')} oppure un codice TD01–TD06 / TD16–TD29`, 'INVALID_VALUE');
   }
   if (input.pagamento && !modalita(input.pagamento.modalita)) {
     e('pagamento.modalita', `Modalità non riconosciuta: "${input.pagamento.modalita}". Usa ${Object.keys(MODALITA).map(k => `"${k}"`).join(', ')} oppure un codice MP01–MP23`, 'INVALID_VALUE');
@@ -181,7 +314,7 @@ export function controlliPreliminari(input: FatturaSemplice): ErroreFattura[] {
   });
 
   if (input.cassa && input.cassa.iva === undefined) {
-    const aliquote = new Set(input.righe.map(r => r?.iva ?? (forfettario ? 0 : undefined)));
+    const aliquote = new Set(input.righe.filter(r => r && soggettaCassa(r)).map(r => r.iva ?? (forfettario ? 0 : undefined)));
     if (aliquote.size > 1) {
       e('cassa.iva', 'Le righe hanno aliquote diverse: indica l\'aliquota IVA del contributo cassa');
     }
@@ -244,7 +377,9 @@ export function mappa(input: FatturaSemplice): Mappatura {
     Sede: indirizzo(c.indirizzo, paeseCliente),
   };
 
-  const codiceDestinatario = c.codiceDestinatario ? compatta(c.codiceDestinatario) : (estero ? 'XXXXXXX' : '0000000');
+  const codiceDestinatario = c.codiceDestinatario
+    ? compatta(c.codiceDestinatario)
+    : paeseCliente === 'SM' ? CODICE_SAN_MARINO : estero ? 'XXXXXXX' : '0000000';
   const formato = codiceDestinatario.length === 6 ? 'FPA12' as const : 'FPR12' as const;
 
   // --- Righe
@@ -274,9 +409,10 @@ export function mappa(input: FatturaSemplice): Mappatura {
   // --- Cassa previdenziale
   let cassa: DatiCassaPrevidenziale | undefined;
   if (input.cassa) {
-    const imponibileCassa = roundHalfUp(linee.reduce((s, l) => s + l.PrezzoTotale, 0));
-    const aliquota = input.cassa.iva ?? linee[0]!.AliquotaIVA;
-    const natura = input.cassa.natura ?? (aliquota === 0 ? linee.find(l => l.AliquotaIVA === 0)?.Natura : undefined);
+    const soggette = linee.filter((_, i) => soggettaCassa({ ...input.righe[i]!, natura: linee[i]!.Natura }));
+    const imponibileCassa = roundHalfUp(soggette.reduce((s, l) => s + l.PrezzoTotale, 0));
+    const aliquota = input.cassa.iva ?? soggette[0]?.AliquotaIVA ?? linee[0]!.AliquotaIVA;
+    const natura = input.cassa.natura ?? (aliquota === 0 ? (soggette.find(l => l.AliquotaIVA === 0) ?? linee.find(l => l.AliquotaIVA === 0))?.Natura : undefined);
     const soggetta = input.cassa.soggettaRitenuta ?? input.cassa.tipo === 'TC22';
     cassa = {
       TipoCassa: input.cassa.tipo,

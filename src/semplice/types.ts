@@ -59,7 +59,7 @@ export interface Cliente extends Anagrafe {
   indirizzo: IndirizzoSemplice;
   /**
    * Codice SDI (7 caratteri) o codice ufficio PA (6 caratteri: la fattura diventa FPA12).
-   * Se omesso: "0000000" per clienti italiani, "XXXXXXX" per clienti esteri.
+   * Se omesso: "0000000" per clienti italiani, "2R4GTO8" per San Marino, "XXXXXXX" per gli altri clienti esteri.
    */
   codiceDestinatario?: string;
   /** PEC del destinatario, se non ha un codice SDI. */
@@ -90,6 +90,8 @@ export interface Riga {
   codice?: string;
   /** Se la riga è soggetta a ritenuta. Default: true quando la fattura ha una `ritenuta`. */
   soggettaRitenuta?: boolean;
+  /** Se la riga concorre alla base della cassa previdenziale. Default: true, false per natura N1 (spese anticipate art. 15). */
+  soggettaCassa?: boolean;
   dataInizio?: string;
   dataFine?: string;
 }

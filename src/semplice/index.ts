@@ -32,6 +32,19 @@ export function creaFattura(input: FatturaSemplice, opzioni: OpzioniCreazione = 
     return { ok: false, errori: [{ campo: '', messaggio: `Dati non validi: ${messaggio}`, codice: 'INVALID_VALUE' }], avvisi: [] };
   }
 
+  const p = input.pagamento;
+  if (p && !p.rate?.length && m.totali.daPagare <= 0) {
+    return {
+      ok: false,
+      errori: [{
+        campo: 'pagamento',
+        messaggio: `L'importo da pagare risulta ${m.totali.daPagare} €: togli il pagamento, oppure per uno storno usa una nota di credito (tipo: 'nota di credito') con importi positivi`,
+        codice: 'INVALID_VALUE',
+      }],
+      avvisi: m.avvisi,
+    };
+  }
+
   const validazione = validate(m.fattura);
   if (!validazione.ok) {
     return { ok: false, errori: traduciErrori(validazione.error.fields), avvisi: m.avvisi };

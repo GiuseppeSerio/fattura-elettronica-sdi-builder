@@ -47,7 +47,7 @@ Sono obbligatori solo **`fornitore`, `cliente`, `numero` e `righe`**. Tutto il r
 | `numero` | `string` | — | **Obbligatorio**. Deve contenere almeno una cifra, max 20 caratteri |
 | `righe` | [`Riga[]`](#righe) | — | **Obbligatorio**, almeno una |
 | `data` | `string` | oggi | `YYYY-MM-DD` |
-| `tipo` | `string` | `"fattura"` | `"fattura"`, `"acconto"`, `"nota di credito"`, `"nota di debito"`, `"parcella"`, `"differita"` oppure un codice `TD01`–`TD29` |
+| `tipo` | `string` | `"fattura"` | `"fattura"`, `"acconto"`, `"nota di credito"`, `"nota di debito"`, `"parcella"`, `"differita"` oppure un codice `TD01`–`TD06` / `TD16`–`TD29` |
 | `causale` | `string \| string[]` | — | Descrizione libera del documento |
 | `ritenuta` | [Ritenuta](#ritenuta) | — | |
 | `cassa` | [Cassa](#cassa) | — | |
