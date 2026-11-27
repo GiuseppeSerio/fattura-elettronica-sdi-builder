@@ -5,6 +5,41 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) e il p
 
 ---
 
+## [Non rilasciato]
+
+> Contiene una modifica incompatibile (`applyDefaults` non muta più l'input): da rilasciare come **2.0.0**.
+
+### ⚠️ Breaking
+- **`applyDefaults` non modifica più l'oggetto in input**: lavora su una copia e restituisce un nuovo oggetto. Usare sempre il valore restituito (`const fattura = applyDefaults(input)`).
+
+### Corretto
+- **Builder — sezioni scartate in silenzio**: ora vengono emessi, nell'ordine XSD, `DatiCassaPrevidenziale`, `ScontoMaggiorazione` di documento, `DatiOrdineAcquisto` / `DatiContratto` / `DatiConvenzione` / `DatiRicezione` / `DatiFattureCollegate` (quindi **CIG e CUP**), `DatiSAL`, `DatiTrasporto`, `FatturaPrincipale`, `DatiVeicoli`, i dati del quietanzante, `RappresentanteFiscale` (cedente e cessionario), `TerzoIntermediarioOSoggettoEmittente`, `Titolo` / `CodEORI` del cessionario.
+- **Builder — formato numerico**: formatter unico conforme all'XSD; `CapitaleSociale` e `AltriDatiGestionali.RiferimentoNumero` non escono più senza decimali; `ScontoMaggiorazione.Importo` non viene più troncato a 2 decimali.
+- **Builder — Anagrafica**: rispettata la choice XSD `Denominazione | Nome+Cognome`.
+- **`ImportoTotaleDocumento`**: non sottrae più la ritenuta d'acconto (il totale documento è al lordo; il netto va in `ImportoPagamento`); il bollo è accettato incluso o escluso.
+- **SDI 00422** controllato per singola aliquota/natura invece che sul totale; la cassa previdenziale con `Ritenuta = SI` non è più esclusa dall'imponibile.
+- **Arrotondamento** half-up robusto al floating-point per `Imposta` e `PrezzoTotale` (prima, ad es., 1,45 × 10% → 0,14).
+- **Codice fiscale omocodico** non più rifiutato.
+- **Numero documento** allineato all'XSD (spazi e `_` ammessi).
+- `DatiBollo.ImportoBollo` opzionale come da schema 1.2.2.
+- **Data di default** calcolata nel fuso orario locale (prima UTC: in Italia tra mezzanotte e l'1/le 2 veniva usato il giorno precedente).
+
+### Aggiunto
+- **SDI 00419**: ogni aliquota/natura usata da linee o cassa deve avere un `DatiRiepilogo`.
+- **SDI 00425**: il `Numero` documento deve contenere almeno una cifra.
+- `CodiceDestinatario = "XXXXXXX"` verso un cessionario italiano segnalato come errore (SDI 00313).
+- **Controllo del set di caratteri** (solo Basic Latin + Latin-1) su tutti i campi testuali, con suggerimento del sostituto (`€` → `EUR`).
+- Validazione delle lunghezze di `Anagrafica.Titolo` (2–10) e `CodEORI` (13–17).
+- Test di copertura del builder (tutti i campi opzionali, ordine XSD, formato decimali) e regressioni dedicate: 248 test totali.
+
+### Rimosso
+- Errore su `DataScadenzaPagamento` precedente alla `Data` del documento: non è una regola SDI ed esistono casi legittimi.
+
+### Interno
+- Validatori condivisi deduplicati (`sconto.rules.ts`, `indirizzo.rules.ts`), `npm run lint` pulito, `try.ts` fuori dal repository.
+
+---
+
 ## [0.1.3] — 2026-05-29
 
 ### Aggiunto
