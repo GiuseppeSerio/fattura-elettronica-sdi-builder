@@ -5,13 +5,24 @@ import { validateDettaglioLinee } from './body/linee.rules.js';
 import { validateDatiRiepilogo }  from './body/riepilogo.rules.js';
 import { validateDatiPagamento }  from './body/pagamento.rules.js';
 import { validateAllegati, validateDatiVeicoli } from './body/allegati.rules.js';
+import { roundHalfUp } from '../../utils/round.js';
 
 const AMOUNT_TOLERANCE = 1.00; // ±1.00 Euro (SDI 00422)
 
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
+function toArray<T>(v: T | T[] | undefined): T[] {
+  if (v === undefined) return [];
+  return Array.isArray(v) ? v : [v];
 }
 
+/** Chiave di raggruppamento del riepilogo IVA: aliquota (normalizzata) + natura. */
+function chiaveIVA(aliquota: number, natura: string | undefined): string {
+  return `${aliquota.toFixed(2)}|${natura ?? ''}`;
+}
+
+function descriviChiave(key: string): string {
+  const [aliquota, natura] = key.split('|');
+  return natura ? `AliquotaIVA ${aliquota} / Natura ${natura}` : `AliquotaIVA ${aliquota}`;
+}
 
 function validateCrossDates(body: FatturaElettronicaBody, base: string): FieldError[] {
   const errors: FieldError[] = [];
@@ -70,58 +81,76 @@ function validateAmounts(body: FatturaElettronicaBody, base: string): FieldError
   const dgd = body.DatiGenerali.DatiGeneraliDocumento;
   const linee = body.DatiBeniServizi.DettaglioLinee;
   const riepilogo = body.DatiBeniServizi.DatiRiepilogo;
+  const casse = toArray(dgd.DatiCassaPrevidenziale);
 
-  // --- ImponibileImporto totale (SDI 00422): la somma di tutti gli ImponibileImporto
-  //     deve avere uno scarto massimo di ±1.00 euro rispetto a:
-  //     Σ PrezzoTotale + Σ ImportoContributoCassa (senza Ritenuta='SI')
-  //     + Σ SpeseAccessorie + Σ Arrotondamento di ogni riga riepilogo.
+  // --- SDI 00419 / 00422 — controllo per aliquota/natura.
+  //     Per ogni coppia (AliquotaIVA, Natura):
+  //       Σ ImponibileImporto dei riepiloghi
+  //         ≈ Σ PrezzoTotale delle linee + Σ ImportoContributoCassa delle casse
+  //           + Σ SpeseAccessorie + Σ Arrotondamento dei riepiloghi   (±1.00 €)
+  //     Ogni aliquota/natura usata da linee o casse deve avere un riepilogo (00419).
+  const attesoPerChiave = new Map<string, number>();
+  const riepilogoPerChiave = new Map<string, number>();
+  const add = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v);
 
-  const totaleImponibile = riepilogo.reduce((acc, r) => acc + (r.ImponibileImporto ?? 0), 0);
-
-  const totaleLinee = linee.reduce((acc, l) => acc + l.PrezzoTotale, 0);
-
-  const casse = Array.isArray(dgd.DatiCassaPrevidenziale)
-    ? dgd.DatiCassaPrevidenziale
-    : dgd.DatiCassaPrevidenziale ? [dgd.DatiCassaPrevidenziale] : [];
-  const totaleCassa = casse
-    .filter(c => c.Ritenuta !== 'SI')
-    .reduce((acc, c) => acc + c.ImportoContributoCassa, 0);
-
-  const totaleSpeseAcc = riepilogo.reduce((acc, r) => acc + (r.SpeseAccessorie ?? 0), 0);
-  const totaleArrotRiepilogo = riepilogo.reduce((acc, r) => acc + (r.Arrotondamento ?? 0), 0);
-
-  const attesoImponibile = round2(totaleLinee + totaleCassa + totaleSpeseAcc + totaleArrotRiepilogo);
-
-  const diffImponibile = Math.round(Math.abs(totaleImponibile - attesoImponibile) * 100) / 100;
-  if (diffImponibile > AMOUNT_TOLERANCE) {
-    errors.push({
-      field: `${base}.DatiBeniServizi.DatiRiepilogo`,
-      code: 'INVALID_VALUE',
-      message: `Totale ImponibileImporto non coerente: atteso ${attesoImponibile}, ricevuto ${round2(totaleImponibile)} (tolleranza ±${AMOUNT_TOLERANCE}, SDI 00422)`,
-    });
+  for (const l of linee) {
+    if (l.AliquotaIVA === undefined || l.PrezzoTotale === undefined) continue;
+    add(attesoPerChiave, chiaveIVA(l.AliquotaIVA, l.Natura), l.PrezzoTotale);
+  }
+  for (const c of casse) {
+    if (c.AliquotaIVA === undefined || c.ImportoContributoCassa === undefined) continue;
+    add(attesoPerChiave, chiaveIVA(c.AliquotaIVA, c.Natura), c.ImportoContributoCassa);
+  }
+  for (const r of riepilogo) {
+    if (r.AliquotaIVA === undefined) continue;
+    const k = chiaveIVA(r.AliquotaIVA, r.Natura);
+    add(riepilogoPerChiave, k, r.ImponibileImporto ?? 0);
+    add(attesoPerChiave, k, (r.SpeseAccessorie ?? 0) + (r.Arrotondamento ?? 0));
   }
 
-  // --- ImportoTotaleDocumento: se presente, deve coincidere con
-  //     sum(ImponibileImporto + Imposta) - ImportoRitenuta + ImportoBollo + Arrotondamento
+  for (const [k, atteso] of attesoPerChiave) {
+    if (!riepilogoPerChiave.has(k)) {
+      errors.push({
+        field: `${base}.DatiBeniServizi.DatiRiepilogo`,
+        code: 'MISSING_REQUIRED_FIELD',
+        message: `Manca il DatiRiepilogo per ${descriviChiave(k)} usata nelle linee o nella cassa previdenziale (SDI 00419)`,
+      });
+      continue;
+    }
+    const ricevuto = riepilogoPerChiave.get(k)!;
+    if (roundHalfUp(Math.abs(ricevuto - atteso)) > AMOUNT_TOLERANCE) {
+      errors.push({
+        field: `${base}.DatiBeniServizi.DatiRiepilogo`,
+        code: 'INVALID_VALUE',
+        message: `ImponibileImporto non coerente per ${descriviChiave(k)}: atteso ${roundHalfUp(atteso)}, ricevuto ${roundHalfUp(ricevuto)} (tolleranza ±${AMOUNT_TOLERANCE}, SDI 00422)`,
+      });
+    }
+  }
+
+  // --- ImportoTotaleDocumento (controllo di coerenza della libreria, non verificato da SDI).
+  //     Secondo le specifiche FatturaPA è il totale comprensivo di IVA, al lordo
+  //     della ritenuta d'acconto (il netto a pagare va in DettaglioPagamento.ImportoPagamento).
+  //     Il bollo può essere incluso o meno: sono accettate entrambe le prassi.
   if (dgd.ImportoTotaleDocumento !== undefined) {
     const totaleRiepilogo = riepilogo.reduce((acc, r) => acc + (r.ImponibileImporto ?? 0) + (r.Imposta ?? 0), 0);
-
-    const ritenute = Array.isArray(dgd.DatiRitenuta)
-      ? dgd.DatiRitenuta
-      : dgd.DatiRitenuta ? [dgd.DatiRitenuta] : [];
-    const totaleRitenuta = ritenute.reduce((acc, dr) => acc + (dr.ImportoRitenuta ?? 0), 0);
-
-    const bollo = dgd.DatiBollo?.ImportoBollo ?? 0;
     const arrotDoc = dgd.Arrotondamento ?? 0;
+    const bollo = dgd.DatiBollo?.ImportoBollo ?? 0;
 
-    const atteso = round2(totaleRiepilogo - totaleRitenuta + bollo + arrotDoc);
+    const senzaBollo = roundHalfUp(totaleRiepilogo + arrotDoc);
+    const conBollo = roundHalfUp(totaleRiepilogo + bollo + arrotDoc);
+    const entro = (atteso: number) => roundHalfUp(Math.abs(dgd.ImportoTotaleDocumento! - atteso)) <= AMOUNT_TOLERANCE;
 
-    const diffTotale = Math.round(Math.abs(dgd.ImportoTotaleDocumento - atteso) * 100) / 100;
-    if (diffTotale > AMOUNT_TOLERANCE) {
+    if (!entro(senzaBollo) && !entro(conBollo)) {
+      const totaleRitenuta = toArray(dgd.DatiRitenuta).reduce((acc, dr) => acc + (dr.ImportoRitenuta ?? 0), 0);
+      const nettoRitenuta = totaleRitenuta > 0 && entro(roundHalfUp(conBollo - totaleRitenuta))
+        || totaleRitenuta > 0 && entro(roundHalfUp(senzaBollo - totaleRitenuta));
+      const atteso = bollo ? `${senzaBollo} (o ${conBollo} includendo il bollo)` : `${senzaBollo}`;
       errors.push({
         field: `${base}.DatiGenerali.DatiGeneraliDocumento.ImportoTotaleDocumento`,
         code: 'INVALID_VALUE',
-        message: `ImportoTotaleDocumento non coerente: atteso ${atteso}, ricevuto ${dgd.ImportoTotaleDocumento} (tolleranza ±${AMOUNT_TOLERANCE})`,
+        message: nettoRitenuta
+          ? `ImportoTotaleDocumento va indicato al lordo della ritenuta: atteso ${atteso}, ricevuto ${dgd.ImportoTotaleDocumento}. Il netto a pagare va in DettaglioPagamento.ImportoPagamento`
+          : `ImportoTotaleDocumento non coerente: atteso ${atteso}, ricevuto ${dgd.ImportoTotaleDocumento} (tolleranza ±${AMOUNT_TOLERANCE})`,
       });
     }
   }

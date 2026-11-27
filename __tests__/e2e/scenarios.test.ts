@@ -209,7 +209,7 @@ describe('E2E · Scenari happy path', () => {
       DatiGenerali: { DatiGeneraliDocumento: {
         TipoDocumento: 'TD06', Divisa: 'EUR', Data: '2026-05-18', Numero: 'PROF-2026-1',
         DatiRitenuta: { TipoRitenuta: 'RT02', ImportoRitenuta: 200, AliquotaRitenuta: 20, CausalePagamento: 'A' },
-        ImportoTotaleDocumento: 1020,
+        ImportoTotaleDocumento: 1220, // lordo ritenuta: 1000 + 220 IVA (netto a pagare 1020 in ImportoPagamento)
       }},
       DatiBeniServizi: {
         DettaglioLinee: [linea({ Descrizione: 'Parcella', PrezzoUnitario: 1000, PrezzoTotale: 1000, Ritenuta: 'SI' })],
@@ -356,7 +356,8 @@ describe('E2E · Scenari happy path', () => {
 
 describe('E2E · Scenari promiscui', () => {
   it('Fattura "completa" — tutte le sezioni opzionali valorizzate insieme', () => {
-    // Imponibile 1000 + cassa 40 = 1040; IVA 22% = 228.80; - ritenuta 200 + bollo 2 = 1070.80
+    // Imponibile 1000 + cassa 40 = 1040; IVA 22% = 228.80; + bollo 2 = 1270.80 (totale documento)
+    // Netto a pagare (ImportoPagamento) = 1270.80 - ritenuta 200 = 1070.80
     const fattura = f({
       DatiGenerali: {
         DatiGeneraliDocumento: {
@@ -366,7 +367,7 @@ describe('E2E · Scenari promiscui', () => {
           DatiRitenuta: { TipoRitenuta: 'RT02', ImportoRitenuta: 200, AliquotaRitenuta: 20, CausalePagamento: 'A' },
           DatiBollo: { BolloVirtuale: 'SI', ImportoBollo: 2 },
           DatiCassaPrevidenziale: { TipoCassa: 'TC02', AlCassa: 4, ImportoContributoCassa: 40, ImponibileCassa: 1000, AliquotaIVA: 22 },
-          ImportoTotaleDocumento: 1070.80,
+          ImportoTotaleDocumento: 1270.80,
         },
         DatiDDT: [{ NumeroDDT: 'DDT-X1', DataDDT: '2026-05-10' }],
       },

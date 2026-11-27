@@ -375,11 +375,12 @@ Applicabile a `DatiOrdineAcquisto`, `DatiContratto`, `DatiConvenzione`, `DatiRic
 **Regole `DatiRiepilogo`:**
 - Se `Natura` è presente → `AliquotaIVA` deve essere `0` (SDI 00430), `Imposta` deve essere `0`.
 - Se `Natura` è assente → `Imposta` deve essere `round(ImponibileImporto × AliquotaIVA / 100, 2)` con tolleranza ±0.01 (SDI 00421).
-- `ImponibileImporto` deve coincidere con la somma dei `PrezzoTotale` delle linee con la stessa aliquota/natura, più i contributi cassa applicabili e le voci `SpeseAccessorie` e `Arrotondamento` della riga stessa (tolleranza ±1.00 €, SDI 00422).
+- Per ogni coppia `AliquotaIVA`/`Natura`, `ImponibileImporto` deve coincidere con la somma dei `PrezzoTotale` delle linee e degli `ImportoContributoCassa` con la stessa aliquota/natura, più `SpeseAccessorie` e `Arrotondamento` del riepilogo (tolleranza ±1.00 €, SDI 00422).
+- Ogni aliquota/natura usata nelle linee o nella cassa previdenziale deve avere il proprio `DatiRiepilogo` (SDI 00419).
 - Codici `N2`, `N3`, `N6` deprecati dal 2021 (SDI 00445): usare i sottocodici (es. `N2.1`, `N3.1`, `N6.1`).
 - `EsigibilitaIVA = "S"` (split payment) non compatibile con `Natura = N6.*` (reverse charge) (SDI 00420).
 
-**Regola `ImportoTotaleDocumento`:** se presente, deve rispettare la formula `Σ(ImponibileImporto + Imposta) − ΣImportoRitenuta + ImportoBollo + Arrotondamento` (tolleranza ±1.00 €).
+**Regola `ImportoTotaleDocumento`:** se presente, deve valere `Σ(ImponibileImporto + Imposta) + Arrotondamento`, con o senza `ImportoBollo` (tolleranza ±1.00 €). Come da specifiche FatturaPA è il totale **comprensivo di IVA e al lordo della ritenuta d'acconto**: il netto a pagare va in `DettaglioPagamento.ImportoPagamento`.
 
 #### DatiPagamento
 
@@ -702,7 +703,11 @@ DatiGeneraliDocumento: {
     AliquotaRitenuta: 20.00,
     CausalePagamento: 'A',
   },
+  // Onorario 100 + IVA 22: il totale documento è AL LORDO della ritenuta
+  ImportoTotaleDocumento: 122.00,
 },
+// ...e in DatiPagamento il netto a pagare: 122 − 20 = 102
+// DettaglioPagamento: [{ ModalitaPagamento: 'MP05', ImportoPagamento: 102.00 }]
 ```
 
 ### Fattura con DDT e cassa previdenziale

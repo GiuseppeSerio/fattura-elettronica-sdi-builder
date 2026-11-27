@@ -1,11 +1,8 @@
 import type { FatturaElettronicaBody } from '../types/index.js';
+import { calcolaImposta } from '../utils/round.js';
 
 function today(): string {
   return new Date().toISOString().split('T')[0]!;
-}
-
-function roundHalf(n: number): number {
-  return Math.round(n * 100) / 100;
 }
 
 /**
@@ -32,7 +29,7 @@ export function applyDocumentoDefaults(body: FatturaElettronicaBody): void {
       if (r.Natura) {
         r.Imposta = 0;
       } else if (r.ImponibileImporto !== undefined && r.AliquotaIVA !== undefined) {
-        r.Imposta = roundHalf((r.ImponibileImporto * r.AliquotaIVA) / 100);
+        r.Imposta = calcolaImposta(r.ImponibileImporto, r.AliquotaIVA);
       }
     }
   }

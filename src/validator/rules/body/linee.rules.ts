@@ -2,12 +2,9 @@ import type { DettaglioLinee, ScontoMaggiorazione } from '../../../types/index.j
 import type { FieldError } from '../../../errors/index.js';
 import { required, maxLength, dateFormat, percentuale, numericField, enumValue } from '../types.js';
 import { TIPO_CESSIONE_PRESTAZIONE, NATURA, NATURA_DEPRECATA } from '../../../enums.js';
+import { roundHalfUp } from '../../../utils/round.js';
 
 const PRICE_TOLERANCE = 0.01; // ±1 centesimo (SDI 00423)
-
-function roundHalf(n: number): number {
-  return Math.round(n * 100) / 100;
-}
 
 /**
  * Calcola il PrezzoTotale atteso applicando ScontoMaggiorazione in cascata
@@ -23,7 +20,7 @@ function calcolaPrezzoTotaleAtteso(linea: DettaglioLinee): number | undefined {
       base = sm.Tipo === 'SC' ? base - sm.Importo : base + sm.Importo;
     }
   }
-  return roundHalf(base);
+  return roundHalfUp(base);
 }
 
 function validateScontoMaggiorazione(sm: ScontoMaggiorazione, path: string): FieldError[] {
@@ -87,7 +84,7 @@ function validateSingolaLinea(linea: DettaglioLinee, path: string): FieldError[]
     // Arrotondiamo la differenza a 2 decimali per filtrare rumore floating-point
     // (es. 100.01 - 100 produce 0.010000000000005 in float).
     if (atteso !== undefined) {
-      const diff = Math.round(Math.abs(linea.PrezzoTotale - atteso) * 100) / 100;
+      const diff = roundHalfUp(Math.abs(linea.PrezzoTotale - atteso));
       if (diff > PRICE_TOLERANCE) {
         errors.push({
           field: `${path}.PrezzoTotale`,

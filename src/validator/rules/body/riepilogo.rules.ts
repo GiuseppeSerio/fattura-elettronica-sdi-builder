@@ -2,20 +2,20 @@ import type { DatiRiepilogo } from '../../../types/index.js';
 import type { FieldError } from '../../../errors/index.js';
 import { maxLength, numericField, enumValue } from '../types.js';
 import { NATURA, NATURA_DEPRECATA, ESIGIBILITA_IVA } from '../../../enums.js';
+import { roundHalfUp, calcolaImposta } from '../../../utils/round.js';
 
 const TOLERANCE = 0.01; // tolleranza arrotondamento
 
 /** Confronto tollerante al rumore floating-point: arrotonda la differenza a 2 decimali. */
 function diffEntro(a: number, b: number, tol: number): boolean {
-  const diff = Math.round(Math.abs(a - b) * 100) / 100;
-  return diff <= tol;
+  return roundHalfUp(Math.abs(a - b)) <= tol;
 }
 
 function isImpostaCoerente(r: DatiRiepilogo): boolean {
   // Se Natura è impostata l'imposta deve essere 0
   if (r.Natura) return diffEntro(r.Imposta, 0, TOLERANCE);
   // Altrimenti: Imposta ≈ ImponibileImporto * AliquotaIVA / 100
-  const expected = Math.round((r.ImponibileImporto * r.AliquotaIVA) / 100 * 100) / 100;
+  const expected = calcolaImposta(r.ImponibileImporto, r.AliquotaIVA);
   return diffEntro(r.Imposta, expected, TOLERANCE);
 }
 
@@ -58,7 +58,7 @@ function validateSingoloRiepilogo(r: DatiRiepilogo, path: string): FieldError[] 
   // Cross-check coerenza Imposta
   if (r.AliquotaIVA !== undefined && r.ImponibileImporto !== undefined && r.Imposta !== undefined) {
     if (!isImpostaCoerente(r)) {
-      const expected = r.Natura ? 0 : Math.round((r.ImponibileImporto * r.AliquotaIVA) / 100 * 100) / 100;
+      const expected = r.Natura ? 0 : calcolaImposta(r.ImponibileImporto, r.AliquotaIVA);
       errors.push({
         field: `${path}.Imposta`,
         code: 'INVALID_VALUE',
