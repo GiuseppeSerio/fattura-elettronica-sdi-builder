@@ -210,3 +210,12 @@ describe('Regressioni code review 2026-11 — regole formali', () => {
     expect(msg).toMatch(/DettaglioLinee\[0\]\.Descrizione/);
   });
 });
+
+describe('Anagrafica — Titolo e CodEORI (XSD)', () => {
+  it.each([['Titolo', 'X', /Titolo/], ['CodEORI', 'IT123', /CodEORI/]])('%s fuori lunghezza è rifiutato', (campo, valore, re) => {
+    const h = headerIT();
+    (h.CessionarioCommittente.DatiAnagrafici.Anagrafica as Record<string, string>)[campo] = valore;
+    const r = validate({ FatturaElettronicaHeader: h, FatturaElettronicaBody: bodyStd() });
+    expect(r.ok ? '' : r.error.fields.map(e => e.field).join('\n')).toMatch(re);
+  });
+});

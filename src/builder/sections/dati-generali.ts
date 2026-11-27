@@ -77,7 +77,7 @@ export function buildDatiGenerali(parent: XMLBuilder, dg: DatiGenerali): void {
   if (doc.DatiBollo) {
     const b = dgd.ele('DatiBollo');
     b.ele('BolloVirtuale').txt(doc.DatiBollo.BolloVirtuale).up();
-    b.ele('ImportoBollo').txt(dec2(doc.DatiBollo.ImportoBollo)).up();
+    if (doc.DatiBollo.ImportoBollo !== undefined) b.ele('ImportoBollo').txt(dec2(doc.DatiBollo.ImportoBollo)).up();
     b.up();
   }
 

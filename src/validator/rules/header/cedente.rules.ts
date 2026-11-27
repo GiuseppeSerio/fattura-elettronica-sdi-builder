@@ -3,6 +3,7 @@ import type { FieldError } from '../../../errors/index.js';
 import {
   required,
   maxLength,
+  minMaxLength,
   paese,
   partitaIvaIT,
   codiceFiscaleIT,
@@ -50,6 +51,8 @@ export function validateCedentePrestatore(cp: CedentePrestatore): FieldError[] {
   errors.push(...maxLength(a.Denominazione, 80, `${BASE}.DatiAnagrafici.Anagrafica.Denominazione`));
   errors.push(...maxLength(a.Nome, 60, `${BASE}.DatiAnagrafici.Anagrafica.Nome`));
   errors.push(...maxLength(a.Cognome, 60, `${BASE}.DatiAnagrafici.Anagrafica.Cognome`));
+  errors.push(...minMaxLength(a.Titolo, 2, 10, `${BASE}.DatiAnagrafici.Anagrafica.Titolo`));
+  errors.push(...minMaxLength(a.CodEORI, 13, 17, `${BASE}.DatiAnagrafici.Anagrafica.CodEORI`));
 
   // RegimeFiscale — presenza + valore ammesso (RF01-RF20)
   errors.push(...required(da.RegimeFiscale, `${BASE}.DatiAnagrafici.RegimeFiscale`));

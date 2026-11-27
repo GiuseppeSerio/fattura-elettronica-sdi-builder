@@ -7,6 +7,7 @@
 import type { FatturaElettronica, FatturaElettronicaBody, DatiRiepilogo } from '../../../src/types/index';
 import { headerIT, linea, riep, bodyStd } from '../../helpers/builders';
 import { validate } from '../../../src/validator/index';
+import { buildXml } from '../../../src/builder/index';
 
 function f(body: FatturaElettronicaBody): FatturaElettronica {
   return { FatturaElettronicaHeader: headerIT(), FatturaElettronicaBody: body };
@@ -87,7 +88,7 @@ describe('Regression · cross-field coherence', () => {
     }
   });
 
-  it('ImportoBollo undefined (DatiBollo presente) emette MISSING_REQUIRED_FIELD', () => {
+  it('ImportoBollo assente con DatiBollo presente è ammesso (opzionale da schema 1.2.2)', () => {
     const fattura = f(bodyStd({
       DatiGenerali: { DatiGeneraliDocumento: {
         TipoDocumento: 'TD01', Divisa: 'EUR', Data: '2026-05-18', Numero: 'BOL-NOIMP-1',
@@ -95,11 +96,9 @@ describe('Regression · cross-field coherence', () => {
         ImportoTotaleDocumento: 122,
       }},
     }));
-    const r = validate(fattura);
-    expect(r.ok).toBe(false);
-    if (!r.ok) {
-      expect(r.error.fields.some(e => e.field.includes('ImportoBollo') && e.code === 'MISSING_REQUIRED_FIELD')).toBe(true);
-    }
+    expect(validate(fattura).ok).toBe(true);
+    const xml = buildXml(fattura);
+    expect(xml.ok && xml.value).toContain('<DatiBollo><BolloVirtuale>SI</BolloVirtuale></DatiBollo>');
   });
 
   it('Natura "XYZ" (codice inesistente) viene segnalata', () => {

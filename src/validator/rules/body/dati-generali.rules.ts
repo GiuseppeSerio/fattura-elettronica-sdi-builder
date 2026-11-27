@@ -41,7 +41,7 @@ function validateDatiRitenuta(r: DatiRitenuta, path: string): FieldError[] {
 
 function validateDatiBollo(b: DatiBollo, path: string): FieldError[] {
   const errors: FieldError[] = [];
-  if (b.ImportoBollo === undefined) errors.push({ field: `${path}.ImportoBollo`, code: 'MISSING_REQUIRED_FIELD', message: 'Campo obbligatorio' });
+  // ImportoBollo è opzionale dallo schema 1.2.2 (specifiche tecniche v1.6)
   errors.push(...positiveNumber(b.ImportoBollo, `${path}.ImportoBollo`));
   errors.push(...numericField(b.ImportoBollo, 15, 2, `${path}.ImportoBollo`));
   return errors;

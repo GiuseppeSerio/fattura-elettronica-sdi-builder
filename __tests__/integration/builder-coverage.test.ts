@@ -19,7 +19,7 @@ function fatturaCompleta(): FatturaElettronica {
   header.RappresentanteFiscale = {
     DatiAnagrafici: { IdFiscaleIVA: { IdPaese: 'IT', IdCodice: '11111111111' }, Anagrafica: { Denominazione: 'Rappresentante Srl' } },
   };
-  header.CessionarioCommittente.DatiAnagrafici.Anagrafica = { Denominazione: 'Cliente Spa', Titolo: 'Dott', CodEORI: 'IT123456789' };
+  header.CessionarioCommittente.DatiAnagrafici.Anagrafica = { Denominazione: 'Cliente Spa', Titolo: 'Dott', CodEORI: 'IT12345678901' };
   header.CessionarioCommittente.RappresentanteFiscale = {
     IdFiscaleIVA: { IdPaese: 'IT', IdCodice: '22222222222' }, Nome: 'Mario', Cognome: 'Rossi',
   };

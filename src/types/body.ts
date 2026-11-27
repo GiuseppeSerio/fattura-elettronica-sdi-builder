@@ -22,7 +22,8 @@ export interface DatiRitenuta {
 
 export interface DatiBollo {
   BolloVirtuale: 'SI';
-  ImportoBollo: number;
+  /** Opzionale dalla versione 1.2.2 dello schema */
+  ImportoBollo?: number;
 }
 
 export interface DatiCassaPrevidenziale {
