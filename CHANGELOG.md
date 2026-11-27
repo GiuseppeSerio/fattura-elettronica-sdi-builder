@@ -22,6 +22,7 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) e il p
 - **Codice fiscale omocodico** non più rifiutato.
 - **Numero documento** allineato all'XSD (spazi e `_` ammessi).
 - `DatiBollo.ImportoBollo` opzionale come da schema 1.2.2.
+- **Pacchetto npm**: il campo `module` puntava a `dist/index.esm.js`, inesistente (tsup genera `index.mjs`): i bundler ESM non risolvevano il pacchetto. Corretto e aggiunta la mappa `exports` per import/require con i relativi tipi.
 - **Data di default** calcolata nel fuso orario locale (prima UTC: in Italia tra mezzanotte e l'1/le 2 veniva usato il giorno precedente).
 
 ### Aggiunto
