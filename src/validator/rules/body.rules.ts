@@ -91,7 +91,9 @@ function validateAmounts(body: FatturaElettronicaBody, base: string): FieldError
   //     Ogni aliquota/natura usata da linee o casse deve avere un riepilogo (00419).
   const attesoPerChiave = new Map<string, number>();
   const riepilogoPerChiave = new Map<string, number>();
-  const add = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v);
+  const add = (m: Map<string, number>, k: string, v: number): void => {
+    m.set(k, (m.get(k) ?? 0) + v);
+  };
 
   for (const l of linee) {
     if (l.AliquotaIVA === undefined || l.PrezzoTotale === undefined) continue;
@@ -138,7 +140,7 @@ function validateAmounts(body: FatturaElettronicaBody, base: string): FieldError
 
     const senzaBollo = roundHalfUp(totaleRiepilogo + arrotDoc);
     const conBollo = roundHalfUp(totaleRiepilogo + bollo + arrotDoc);
-    const entro = (atteso: number) => roundHalfUp(Math.abs(dgd.ImportoTotaleDocumento! - atteso)) <= AMOUNT_TOLERANCE;
+    const entro = (atteso: number): boolean => roundHalfUp(Math.abs(dgd.ImportoTotaleDocumento! - atteso)) <= AMOUNT_TOLERANCE;
 
     if (!entro(senzaBollo) && !entro(conBollo)) {
       const totaleRitenuta = toArray(dgd.DatiRitenuta).reduce((acc, dr) => acc + (dr.ImportoRitenuta ?? 0), 0);
