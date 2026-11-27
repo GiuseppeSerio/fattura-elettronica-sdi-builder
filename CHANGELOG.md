@@ -9,6 +9,11 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) e il p
 
 > Contiene una modifica incompatibile (`applyDefaults` non muta più l'input): da rilasciare come **2.0.0**.
 
+### Novità: API semplice
+- **`creaFattura(dati)`**: crea la fattura da dati con nomi da gestionale (`fornitore`, `cliente`, `righe`, `pagamento`…) e calcola da sola righe, riepiloghi IVA, totale, ritenuta, cassa, importo da pagare, formato FPR12/FPA12, codice destinatario, progressivo e nome file SDI. Restituisce `xml`, `nomeFile`, `totali`, `avvisi` oppure `errori` con il nome del campo dell'input (es. `righe[1].iva`). Passa dalla stessa validazione completa dell'API di basso livello.
+- **`generaXml(input)`**: `applyDefaults` + `validate` + `buildXml` in una chiamata per chi usa il tracciato completo.
+- **Documentazione riorganizzata**: README di una schermata, [ricette](./docs/ricette.md), [riferimento dei campi](./docs/campi.md), [errori e codici](./docs/errori.md), [API completa](./docs/api-completa.md). `npm run docs:check` esegue ogni esempio della documentazione (anche prima della pubblicazione).
+
 ### ⚠️ Breaking
 - **`applyDefaults` non modifica più l'oggetto in input**: lavora su una copia e restituisce un nuovo oggetto. Usare sempre il valore restituito (`const fattura = applyDefaults(input)`).
 

@@ -128,5 +128,8 @@ export function traduciErrori(fields: FieldError[]): ErroreFattura[] {
     visti.add(chiave);
     out.push({ campo, messaggio: f.message, codice: f.code, campoXml: f.field });
   }
-  return out;
+  // Il riepilogo IVA è calcolato dalle righe: se lo stesso errore è già segnalato
+  // su una riga precisa, la copia sul riepilogo è solo rumore.
+  const suRighe = new Set(out.filter(e => e.campo.startsWith('righe[')).map(e => e.messaggio));
+  return out.filter(e => !(e.campo === 'righe' && e.campoXml?.includes('DatiRiepilogo') && suRighe.has(e.messaggio)));
 }

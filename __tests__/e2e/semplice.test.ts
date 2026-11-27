@@ -191,6 +191,11 @@ describe('creaFattura — errori con nomi semplici', () => {
     expect(e.errori.map(x => x.campo)).toContain(campo);
   });
 
+  it('non ripete sul riepilogo IVA l\'errore già segnalato sulla riga', () => {
+    const e = ko(creaFattura(base({ righe: [{ descrizione: 'X', prezzo: 10, iva: 0 }] })));
+    expect(e.errori.map(x => x.campo)).toEqual(['righe[0].natura']);
+  });
+
   it('ogni errore riporta anche il percorso XML quando viene dal validatore', () => {
     const e = ko(creaFattura(base({ numero: 'ABC' })));
     expect(e.errori[0]).toMatchObject({ campo: 'numero', campoXml: 'FatturaElettronicaBody[0].DatiGenerali.DatiGeneraliDocumento.Numero' });

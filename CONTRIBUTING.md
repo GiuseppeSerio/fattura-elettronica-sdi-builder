@@ -205,3 +205,14 @@ Per i numeri serializzati nell'XML, usa `.toFixed(n)` con il numero corretto di 
 - Verifica che `npm test`, `npm run typecheck` e `npm run lint` passino tutti.
 - Includi una breve descrizione della motivazione (caso d'uso, regola SDI, link allo specifico paragrafo della spec FatturaPA se applicabile).
 - Per regole nuove, cita il codice errore SDI nei messaggi (es. `(SDI 00423)`) — aiuta chi debugga la fattura a ritrovare la regola sulla documentazione ufficiale.
+
+## Documentazione
+
+Gli esempi in `README.md` e `docs/ricette.md` vengono eseguiti davvero: dopo averli modificati lancia
+
+```bash
+npm run docs:check
+```
+
+Lo stesso controllo gira in `prepublishOnly`, quindi un esempio rotto blocca la pubblicazione.
+

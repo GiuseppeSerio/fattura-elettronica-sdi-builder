@@ -2,6 +2,14 @@
   "name": "fattura-elettronica-sdi-builder",
   "version": "1.0.0",
   "description": "Builder TypeScript per la creazione e validazione di fatture elettroniche XML compatibili con il Sistema di Interscambio (SDI) — formato FatturaPA FPR12/FPA12",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GiuseppeSerio/fattura-elettronica-sdi-builder.git"
+  },
+  "homepage": "https://github.com/GiuseppeSerio/fattura-elettronica-sdi-builder#readme",
+  "bugs": {
+    "url": "https://github.com/GiuseppeSerio/fattura-elettronica-sdi-builder/issues"
+  },
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
@@ -33,7 +41,8 @@
     "lint": "eslint src --ext .ts",
     "typecheck": "tsc --noEmit",
     "try": "tsx try.ts",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+    "prepublishOnly": "npm run typecheck && npm test && npm run docs:check && npm run build",
+    "docs:check": "tsx scripts/verifica-docs.ts"
   },
   "keywords": [
     "fattura-elettronica",
@@ -70,5 +79,8 @@
     "tsup": "^8.0.2",
     "tsx": "^4.22.1",
     "typescript": "^5.4.5"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }
