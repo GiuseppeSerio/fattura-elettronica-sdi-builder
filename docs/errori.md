@@ -77,11 +77,6 @@ if (!result.ok) {
 | `TD04` | Nota di credito | — |
 | `TD05` | Nota di debito | — |
 | `TD06` | Parcella | Almeno un soggetto IT (SDI 00476) |
-| `TD07` | Fattura semplificata | — |
-| `TD08` | Nota credito semplificata | — |
-| `TD09` | Nota debito semplificata | — |
-| `TD10` | Acquisto beni intracomunitari | — |
-| `TD11` | Acquisto servizi intracomunitari | — |
 | `TD16` | Reverse charge interno | Cedente ≠ Cessionario; Cessionario con P.IVA (SDI 00471/00475) |
 | `TD17` | Autofattura servizi esteri | Cedente non IT (SDI 00473); Cessionario con P.IVA (SDI 00475) |
 | `TD18` | Autofattura beni intraUE | Cedente non IT (SDI 00473); Cessionario con P.IVA (SDI 00475) |
@@ -96,6 +91,8 @@ if (!result.ok) {
 | `TD27` | Autoconsumo | Cedente = Cessionario (SDI 00472) |
 | `TD28` | Acquisto da San Marino con IVA | Cedente IdPaese = "SM" (SDI 00473); Cessionario con P.IVA (SDI 00475) |
 | `TD29` | Autofattura fattura non ricevuta | Cessionario con P.IVA (SDI 00475) |
+
+`TD07`–`TD09` (fattura semplificata, formato FSM10) e `TD10`–`TD11` (vecchio esterometro) non appartengono al tracciato ordinario e vengono rifiutati con un messaggio che lo spiega.
 
 ---
 

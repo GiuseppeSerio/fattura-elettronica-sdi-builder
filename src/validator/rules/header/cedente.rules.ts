@@ -9,6 +9,7 @@ import {
   codiceFiscaleIT,
   pattern,
   enumValue,
+  pieno,
 } from '../types.js';
 import { REGIME_FISCALE } from '../../../enums.js';
 import { validateIndirizzo } from './indirizzo.rules.js';
@@ -39,8 +40,8 @@ export function validateCedentePrestatore(cp: CedentePrestatore): FieldError[] {
 
   // Anagrafica: Denominazione o Nome+Cognome
   const a = da.Anagrafica;
-  const hasDenominazione = !!a.Denominazione?.trim();
-  const hasNomeCognome = !!a.Nome?.trim() && !!a.Cognome?.trim();
+  const hasDenominazione = pieno(a.Denominazione);
+  const hasNomeCognome = pieno(a.Nome) && pieno(a.Cognome);
   if (!hasDenominazione && !hasNomeCognome) {
     errors.push({
       field: `${BASE}.DatiAnagrafici.Anagrafica`,

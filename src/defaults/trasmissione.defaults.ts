@@ -7,8 +7,8 @@ import type { FatturaElettronicaHeader } from '../types/index.js';
 export function applyTrasmissioneDefaults(header: FatturaElettronicaHeader): void {
   const dt = header.DatiTrasmissione;
 
-  if (!dt.IdTrasmittente?.IdCodice?.trim()) {
-    const iva = header.CedentePrestatore.DatiAnagrafici.IdFiscaleIVA;
+  if (!(typeof dt.IdTrasmittente?.IdCodice === 'string' && dt.IdTrasmittente?.IdCodice.trim())) {
+    const iva = header.CedentePrestatore.DatiAnagrafici?.IdFiscaleIVA;
     if (iva?.IdPaese && iva?.IdCodice) {
       dt.IdTrasmittente = { IdPaese: iva.IdPaese, IdCodice: iva.IdCodice };
     }
@@ -18,10 +18,12 @@ export function applyTrasmissioneDefaults(header: FatturaElettronicaHeader): voi
     dt.FormatoTrasmissione = 'FPR12';
   }
 
-  // CodiceDestinatario: se cessionario estero e non impostato → "XXXXXXX"
+  // CodiceDestinatario: se cessionario estero e non impostato → "2R4GTO8" per San Marino, altrimenti "XXXXXXX"
   if (!dt.CodiceDestinatario) {
-    const cessIdPaese = header.CessionarioCommittente.DatiAnagrafici.IdFiscaleIVA?.IdPaese;
-    if (cessIdPaese && cessIdPaese !== 'IT') {
+    const cessIdPaese = header.CessionarioCommittente.DatiAnagrafici?.IdFiscaleIVA?.IdPaese;
+    if (cessIdPaese === 'SM') {
+      dt.CodiceDestinatario = '2R4GTO8';
+    } else if (cessIdPaese && cessIdPaese !== 'IT') {
       dt.CodiceDestinatario = 'XXXXXXX';
     }
   }

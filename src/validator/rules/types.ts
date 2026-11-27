@@ -4,7 +4,23 @@ export type Rule<T> = (value: T, path: string) => FieldError[];
 
 // ---- Presenza ---------------------------------------------------------------
 
+/** Descrizione leggibile del tipo ricevuto, per i messaggi di errore. */
+export function tipoDi(value: unknown): string {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'array';
+  if (value instanceof Date) return 'Date';
+  return typeof value;
+}
+
+/** true se il valore è un testo non vuoto (false per qualunque altro tipo). */
+export function pieno(value: unknown): boolean {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
 export function required(value: string | undefined | null, field: string): FieldError[] {
+  if (value !== undefined && value !== null && typeof value !== 'string') {
+    return [{ field, code: 'INVALID_FORMAT', message: `Deve essere un testo (ricevuto ${tipoDi(value)})` }];
+  }
   if (!value || value.trim() === '') {
     return [{ field, code: 'MISSING_REQUIRED_FIELD', message: 'Campo obbligatorio' }];
   }
@@ -14,7 +30,7 @@ export function required(value: string | undefined | null, field: string): Field
 // ---- Lunghezza --------------------------------------------------------------
 
 export function maxLength(value: string | undefined, max: number, field: string): FieldError[] {
-  if (!value) return [];
+  if (!value || typeof value !== 'string') return [];
   if (value.length > max) {
     return [{
       field,
@@ -26,7 +42,7 @@ export function maxLength(value: string | undefined, max: number, field: string)
 }
 
 export function exactLength(value: string | undefined, len: number, field: string): FieldError[] {
-  if (!value) return [];
+  if (!value || typeof value !== 'string') return [];
   if (value.length !== len) {
     return [{
       field,
@@ -38,7 +54,7 @@ export function exactLength(value: string | undefined, len: number, field: strin
 }
 
 export function minMaxLength(value: string | undefined, min: number, max: number, field: string): FieldError[] {
-  if (!value) return [];
+  if (!value || typeof value !== 'string') return [];
   if (value.length < min || value.length > max) {
     return [{
       field,
@@ -58,6 +74,7 @@ export function pattern(
   message: string,
 ): FieldError[] {
   if (!value) return [];
+  if (typeof value !== 'string') return [{ field, code: 'INVALID_FORMAT', message: `Deve essere un testo (ricevuto ${tipoDi(value)})` }];
   if (!regex.test(value)) {
     return [{ field, code: 'INVALID_FORMAT', message }];
   }
@@ -66,6 +83,9 @@ export function pattern(
 
 export function dateFormat(value: string | undefined, field: string): FieldError[] {
   if (!value) return [];
+  if (typeof value !== 'string') {
+    return [{ field, code: 'INVALID_DATE_FORMAT', message: `La data deve essere un testo YYYY-MM-DD (ricevuto ${tipoDi(value)})` }];
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return [{ field, code: 'INVALID_DATE_FORMAT', message: 'Formato data non valido (atteso YYYY-MM-DD)' }];
   }
@@ -118,9 +138,38 @@ export function provincia(value: string | undefined, field: string): FieldError[
   return pattern(value, /^[A-Z]{2}$/, field, 'Provincia non valida (attese 2 lettere maiuscole, es. "RM")');
 }
 
-/** IBAN: 2 lettere + 2 cifre + 1-30 alfanumerici (max 34 caratteri) */
+/** Cifra di controllo ISO 13616 (mod 97): rileva errori di battitura nell'IBAN. */
+function ibanChecksumOk(iban: string): boolean {
+  const riordinato = iban.slice(4) + iban.slice(0, 4);
+  let resto = 0;
+  for (const ch of riordinato) {
+    const cifre = /[A-Z]/.test(ch) ? String(ch.charCodeAt(0) - 55) : ch;
+    for (const d of cifre) resto = (resto * 10 + Number(d)) % 97;
+  }
+  return resto === 1;
+}
+
+/** IBAN: IBANType dell'XSD (2 lettere + 2 cifre + 11-30 alfanumerici) e cifra di controllo. */
 export function iban(value: string | undefined, field: string): FieldError[] {
-  return pattern(value, /^[A-Z]{2}[0-9]{2}[A-Z0-9]{1,30}$/, field, 'IBAN non valido');
+  const formato = pattern(value, /^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/, field, 'IBAN non valido (formato atteso: 2 lettere, 2 cifre e da 11 a 30 caratteri, es. IT60X0542811101000000123456)');
+  if (formato.length || !value) return formato;
+  if (!ibanChecksumOk(value)) {
+    return [{ field, code: 'INVALID_VALUE', message: 'IBAN non valido: la cifra di controllo non corrisponde, probabile errore di battitura' }];
+  }
+  return [];
+}
+
+/**
+ * AliquotaIVA: percentuale tra 0 e 100. Un valore tra 0 e 1 (es. 0.22) indica quasi
+ * sempre l'aliquota scritta come frazione invece che in percentuale (SDI 00424).
+ */
+export function aliquotaIva(value: number | undefined, field: string): FieldError[] {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return [];
+  if (value > 100) return [{ field, code: 'INVALID_VALUE', message: `AliquotaIVA oltre 100% (ricevuto ${value})` }];
+  if (value > 0 && value < 1) {
+    return [{ field, code: 'INVALID_VALUE', message: `AliquotaIVA va indicata in percentuale, es. 22 e non 0.22 (ricevuto ${value}, SDI 00424)` }];
+  }
+  return [];
 }
 
 /** BIC/SWIFT: 8 o 11 caratteri alfanumerici */
@@ -162,14 +211,32 @@ export function percentuale(value: number | undefined, field: string): FieldErro
  * Controlla sia le cifre decimali sia la lunghezza totale del valore
  * come verrebbe serializzato in XML (almeno 2 cifre decimali, separatore ".").
  */
+export interface NumericOptions {
+  /** Cifre intere massime ammesse dal tipo XSD (Amount: 11, Quantita: 12, Rate: 3). Default 11. */
+  maxInteger?: number;
+  /** Il tipo XSD ammette il segno meno (Amount sì, Rate e Quantita no). Default true. */
+  allowNegative?: boolean;
+}
+
+/** RateType dell'XSD: [0-9]{1,3}\.[0-9]{2} */
+export const RATE: NumericOptions = { maxInteger: 3, allowNegative: false };
+/** QuantitaType dell'XSD: [0-9]{1,12}\.[0-9]{2,8} */
+export const QUANTITA: NumericOptions = { maxInteger: 12, allowNegative: false };
+
 export function numericField(
   value: number | undefined,
   maxChars: number,
   maxDecimals: number,
   field: string,
+  options: NumericOptions = {},
 ): FieldError[] {
-  if (value === undefined) return [];
+  if (value === undefined || value === null) return [];
   const errors: FieldError[] = [];
+
+  if (typeof value !== 'number') {
+    const hint = typeof value === 'string' && /^-?\d+,\d+$/.test(value) ? ' — usa il punto come separatore decimale, es. 100.50' : '';
+    return [{ field, code: 'INVALID_FORMAT', message: `Deve essere un numero (ricevuto ${tipoDi(value)}${typeof value === 'string' ? ` "${value}"` : ''})${hint}` }];
+  }
 
   if (!Number.isFinite(value)) {
     return [{ field, code: 'INVALID_VALUE', message: 'Valore numerico non valido (NaN o Infinity non ammessi)' }];
@@ -188,13 +255,27 @@ export function numericField(
 
   // Per il check di lunghezza XML, usiamo il valore arrotondato (è quello che il builder
   // serializza con .toFixed(N)).
-  const s = String(Math.abs(rounded));
-  const dotIdx = s.indexOf('.');
-  const decCount = dotIdx === -1 ? 0 : s.length - dotIdx - 1;
-  const intLen = dotIdx === -1 ? s.length : dotIdx;
+  // String() userebbe la notazione esponenziale per valori grandi o piccolissimi
+  // ("1e+21", "1e-7"): calcoliamo cifre intere e decimali in modo esplicito.
+  const abs = Math.abs(rounded);
+  const intLen = abs >= 1e21 ? Math.floor(Math.log10(abs)) + 1 : Math.trunc(abs).toFixed(0).length;
+  const fixed = abs >= 1e21 ? '' : abs.toFixed(maxDecimals).replace(/0+$/, '');
+  const decCount = fixed.includes('.') ? fixed.length - fixed.indexOf('.') - 1 : 0;
   const decFormatted = Math.max(2, Math.min(decCount, maxDecimals));
   const signLen = rounded < 0 ? 1 : 0;
   const totalLen = signLen + intLen + 1 + decFormatted;
+
+  const maxInteger = options.maxInteger ?? 11;
+  if (intLen > maxInteger) {
+    errors.push({
+      field,
+      code: 'INVALID_FORMAT',
+      message: `Valore troppo grande: massimo ${maxInteger} cifre intere (ricevute ${intLen})`,
+    });
+  }
+  if (options.allowNegative === false && rounded < 0) {
+    errors.push({ field, code: 'INVALID_VALUE', message: `Il valore non può essere negativo (ricevuto ${value})` });
+  }
 
   if (totalLen > maxChars) {
     errors.push({

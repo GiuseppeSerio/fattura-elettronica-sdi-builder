@@ -78,7 +78,7 @@ function validateCrossField(fattura: FatturaElettronica): FieldError[] {
     }
 
     // Autofatture: CessionarioCommittente deve avere IdFiscaleIVA (SDI 00475)
-    if (SELF_INVOICE_CESSIONARIO_IVA.has(tipo) && !cessIdCodice.trim()) {
+    if (SELF_INVOICE_CESSIONARIO_IVA.has(tipo) && !(typeof cessIdCodice === 'string' && cessIdCodice.trim())) {
       errors.push({
         field: 'FatturaElettronicaHeader.CessionarioCommittente.DatiAnagrafici.IdFiscaleIVA',
         code: 'MISSING_REQUIRED_FIELD',
@@ -90,13 +90,46 @@ function validateCrossField(fattura: FatturaElettronica): FieldError[] {
   return errors;
 }
 
-export function validate(fattura: FatturaElettronica): Result<void, ValidationError> {
-  const errors = [
-    ...validateHeader(fattura.FatturaElettronicaHeader),
-    ...validateBodies(fattura.FatturaElettronicaBody),
-    ...validateCrossField(fattura),
-    ...validateCharset(fattura),
-  ];
+/** Verifica minima della struttura: le sezioni obbligatorie devono essere oggetti. */
+function validateStruttura(fattura: unknown): FieldError[] {
+  const obj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const e = (field: string): FieldError => ({ field, code: 'MISSING_REQUIRED_FIELD', message: 'Sezione obbligatoria mancante o non valida' });
+  if (!obj(fattura)) return [e('FatturaElettronica')];
+  const errors: FieldError[] = [];
+  const h = fattura['FatturaElettronicaHeader'];
+  if (!obj(h)) errors.push(e('FatturaElettronicaHeader'));
+  else {
+    for (const k of ['DatiTrasmissione', 'CedentePrestatore', 'CessionarioCommittente']) if (!obj(h[k])) errors.push(e(`FatturaElettronicaHeader.${k}`));
+  }
+  const bodies = fattura['FatturaElettronicaBody'];
+  const lista = Array.isArray(bodies) ? bodies : [bodies];
+  lista.forEach((b, i) => {
+    if (!obj(b)) { errors.push(e(`FatturaElettronicaBody[${i}]`)); return; }
+    if (!obj(b['DatiGenerali']) || !obj((b['DatiGenerali'] as Record<string, unknown>)['DatiGeneraliDocumento'])) errors.push(e(`FatturaElettronicaBody[${i}].DatiGenerali.DatiGeneraliDocumento`));
+    const dbs = b['DatiBeniServizi'];
+    if (!obj(dbs) || !Array.isArray(dbs['DettaglioLinee']) || !Array.isArray(dbs['DatiRiepilogo'])) errors.push(e(`FatturaElettronicaBody[${i}].DatiBeniServizi`));
+  });
+  return errors;
+}
 
-  return errors.length === 0 ? ok(undefined) : err(new ValidationError(errors));
+/**
+ * Valida la fattura secondo XSD e regole SDI.
+ * Non lancia mai eccezioni: qualunque problema, anche strutturale, diventa un ValidationError.
+ */
+export function validate(fattura: FatturaElettronica): Result<void, ValidationError> {
+  const struttura = validateStruttura(fattura);
+  if (struttura.length) return err(new ValidationError(struttura));
+
+  try {
+    const errors = [
+      ...validateHeader(fattura.FatturaElettronicaHeader),
+      ...validateBodies(fattura.FatturaElettronicaBody),
+      ...validateCrossField(fattura),
+      ...validateCharset(fattura),
+    ];
+    return errors.length === 0 ? ok(undefined) : err(new ValidationError(errors));
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    return err(new ValidationError([{ field: 'FatturaElettronica', code: 'INVALID_VALUE', message: `Struttura della fattura non valida: ${message}` }]));
+  }
 }

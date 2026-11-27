@@ -16,9 +16,8 @@ import {
   percentuale,
   positiveNumber,
   numericField,
-  enumValue,
-} from '../types.js';
-import { TIPO_DOCUMENTO, TIPO_RITENUTA, CAUSALE_PAGAMENTO, TIPO_CASSA, NATURA } from '../../../enums.js';
+  enumValue, RATE, aliquotaIva } from '../types.js';
+import { TIPO_DOCUMENTO, TIPO_DOCUMENTO_NON_ORDINARIO, TIPO_RITENUTA, CAUSALE_PAGAMENTO, TIPO_CASSA, NATURA } from '../../../enums.js';
 import { validateScontoMaggiorazione } from './sconto.rules.js';
 
 // ---- DatiRitenuta ----------------------------------------------------------
@@ -31,7 +30,7 @@ function validateDatiRitenuta(r: DatiRitenuta, path: string): FieldError[] {
   errors.push(...numericField(r.ImportoRitenuta, 15, 2, `${path}.ImportoRitenuta`));
   if (r.AliquotaRitenuta === undefined) errors.push({ field: `${path}.AliquotaRitenuta`, code: 'MISSING_REQUIRED_FIELD', message: 'Campo obbligatorio' });
   errors.push(...percentuale(r.AliquotaRitenuta, `${path}.AliquotaRitenuta`));
-  errors.push(...numericField(r.AliquotaRitenuta, 6, 2, `${path}.AliquotaRitenuta`));
+  errors.push(...numericField(r.AliquotaRitenuta, 6, 2, `${path}.AliquotaRitenuta`, RATE));
   errors.push(...required(r.CausalePagamento, `${path}.CausalePagamento`));
   errors.push(...enumValue(r.CausalePagamento, CAUSALE_PAGAMENTO, `${path}.CausalePagamento`));
   return errors;
@@ -55,12 +54,13 @@ function validateDatiCassaPrevidenziale(c: DatiCassaPrevidenziale, path: string)
   errors.push(...enumValue(c.TipoCassa, TIPO_CASSA, `${path}.TipoCassa`));
   if (c.AlCassa === undefined) errors.push({ field: `${path}.AlCassa`, code: 'MISSING_REQUIRED_FIELD', message: 'Campo obbligatorio' });
   errors.push(...percentuale(c.AlCassa, `${path}.AlCassa`));
-  errors.push(...numericField(c.AlCassa, 6, 2, `${path}.AlCassa`));
+  errors.push(...numericField(c.AlCassa, 6, 2, `${path}.AlCassa`, RATE));
   if (c.ImportoContributoCassa === undefined) errors.push({ field: `${path}.ImportoContributoCassa`, code: 'MISSING_REQUIRED_FIELD', message: 'Campo obbligatorio' });
   errors.push(...numericField(c.ImportoContributoCassa, 15, 2, `${path}.ImportoContributoCassa`));
   errors.push(...numericField(c.ImponibileCassa, 15, 2, `${path}.ImponibileCassa`));
   if (c.AliquotaIVA === undefined) errors.push({ field: `${path}.AliquotaIVA`, code: 'MISSING_REQUIRED_FIELD', message: 'Campo obbligatorio' });
-  errors.push(...numericField(c.AliquotaIVA, 6, 2, `${path}.AliquotaIVA`));
+  errors.push(...numericField(c.AliquotaIVA, 6, 2, `${path}.AliquotaIVA`, RATE));
+  errors.push(...aliquotaIva(c.AliquotaIVA, `${path}.AliquotaIVA`));
   if (c.AliquotaIVA === 0 && !c.Natura) errors.push({ field: `${path}.Natura`, code: 'MISSING_NATURA', message: 'Natura obbligatoria quando AliquotaIVA è 0' });
   errors.push(...enumValue(c.Natura, NATURA, `${path}.Natura`));
   errors.push(...maxLength(c.RiferimentoAmministrazione, 20, `${path}.RiferimentoAmministrazione`));
@@ -101,7 +101,12 @@ export function validateDatiGenerali(dg: DatiGenerali, base: string): FieldError
 
   // Campi base
   errors.push(...required(dgd.TipoDocumento, `${p}.TipoDocumento`));
-  errors.push(...enumValue(dgd.TipoDocumento, TIPO_DOCUMENTO, `${p}.TipoDocumento`));
+  const nonOrdinario = typeof dgd.TipoDocumento === 'string' ? TIPO_DOCUMENTO_NON_ORDINARIO[dgd.TipoDocumento] : undefined;
+  if (nonOrdinario) {
+    errors.push({ field: `${p}.TipoDocumento`, code: 'INVALID_VALUE', message: `${dgd.TipoDocumento} è il codice della ${nonOrdinario}: non è ammesso nella fattura ordinaria FPR12/FPA12` });
+  } else {
+    errors.push(...enumValue(dgd.TipoDocumento, TIPO_DOCUMENTO, `${p}.TipoDocumento`));
+  }
   errors.push(...required(dgd.Divisa, `${p}.Divisa`));
   errors.push(...isoValuta(dgd.Divisa, `${p}.Divisa`));
   errors.push(...required(dgd.Data, `${p}.Data`));

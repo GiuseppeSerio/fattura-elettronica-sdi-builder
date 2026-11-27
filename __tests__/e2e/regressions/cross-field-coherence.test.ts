@@ -41,8 +41,8 @@ describe('Regression · cross-field coherence', () => {
     expect(validate(fattura).ok).toBe(false);
   });
 
-  it('Quantita negativa per nota di credito è ammessa se PrezzoTotale è coerente', () => {
-    const fattura = f({
+  it('Quantita negativa è rifiutata (QuantitaType XSD senza segno): lo storno va sul prezzo', () => {
+    const conQuantitaNegativa = f({
       DatiGenerali: { DatiGeneraliDocumento: {
         TipoDocumento: 'TD04', Divisa: 'EUR', Data: '2026-05-18', Numero: 'NC-NEG-1',
         ImportoTotaleDocumento: -122,
@@ -52,7 +52,21 @@ describe('Regression · cross-field coherence', () => {
         DatiRiepilogo: [riep({ ImponibileImporto: -100, Imposta: -22 })],
       },
     });
-    expect(validate(fattura).ok).toBe(true);
+    const r = validate(conQuantitaNegativa);
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error.fields.some(e => e.field.endsWith('Quantita'))).toBe(true);
+
+    const conPrezzoNegativo = f({
+      DatiGenerali: { DatiGeneraliDocumento: {
+        TipoDocumento: 'TD04', Divisa: 'EUR', Data: '2026-05-18', Numero: 'NC-NEG-2',
+        ImportoTotaleDocumento: -122,
+      }},
+      DatiBeniServizi: {
+        DettaglioLinee: [linea({ PrezzoUnitario: -100, Quantita: 1, PrezzoTotale: -100 })],
+        DatiRiepilogo: [riep({ ImponibileImporto: -100, Imposta: -22 })],
+      },
+    });
+    expect(validate(conPrezzoNegativo).ok).toBe(true);
   });
 
   it('TipoDocumento undefined emette MISSING_REQUIRED_FIELD', () => {

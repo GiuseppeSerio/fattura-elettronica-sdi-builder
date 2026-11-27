@@ -32,10 +32,11 @@ export function applyDocumentoDefaults(body: FatturaElettronicaBody): void {
 
   // Calcola Imposta per ogni riga di riepilogo in cui manca
   for (const r of body.DatiBeniServizi.DatiRiepilogo) {
+    if (!r || typeof r !== 'object') continue;
     if (r.Imposta === undefined || r.Imposta === null) {
       if (r.Natura) {
         r.Imposta = 0;
-      } else if (r.ImponibileImporto !== undefined && r.AliquotaIVA !== undefined) {
+      } else if (typeof r.ImponibileImporto === 'number' && typeof r.AliquotaIVA === 'number') {
         r.Imposta = calcolaImposta(r.ImponibileImporto, r.AliquotaIVA);
       }
     }

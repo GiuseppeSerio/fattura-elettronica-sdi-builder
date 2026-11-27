@@ -6,6 +6,10 @@ import { applyDocumentoDefaults }    from './documento.defaults.js';
 
 export type { FatturaElettronicaInput } from './types.js';
 
+function isObj(v: unknown): v is Record<string, any> { // eslint-disable-line @typescript-eslint/no-explicit-any
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
 /** Copia profonda di dati plain (oggetti, array, primitivi) — l'input è JSON-like. */
 function deepClone<T>(value: T): T {
   if (Array.isArray(value)) return value.map(deepClone) as unknown as T;
@@ -35,16 +39,26 @@ function deepClone<T>(value: T): T {
  */
 export function applyDefaults(input: FatturaElettronicaInput): FatturaElettronica {
   const fattura = deepClone(input) as unknown as FatturaElettronica;
+  if (!isObj(fattura)) return fattura;
 
-  applyTrasmissioneDefaults(fattura.FatturaElettronicaHeader);
-  applyAnagraficaDefaults(fattura.FatturaElettronicaHeader);
+  // Ogni regola si applica solo se la sezione su cui lavora esiste: con dati
+  // incompleti non si lancia nulla, sarà validate() a segnalare cosa manca.
+  const h = fattura.FatturaElettronicaHeader;
+  if (isObj(h) && isObj(h.CedentePrestatore) && isObj(h.CessionarioCommittente)) {
+    if (isObj(h.DatiTrasmissione)) applyTrasmissioneDefaults(h);
+    if (isObj(h.CessionarioCommittente.DatiAnagrafici)) applyAnagraficaDefaults(h);
+  }
 
-  const bodies: FatturaElettronicaBody[] = Array.isArray(fattura.FatturaElettronicaBody)
+  const bodies: unknown[] = Array.isArray(fattura.FatturaElettronicaBody)
     ? fattura.FatturaElettronicaBody
     : [fattura.FatturaElettronicaBody];
 
   for (const body of bodies) {
-    applyDocumentoDefaults(body);
+    const b = body as FatturaElettronicaBody;
+    if (isObj(b) && isObj(b.DatiGenerali) && isObj(b.DatiGenerali.DatiGeneraliDocumento)
+        && isObj(b.DatiBeniServizi) && Array.isArray(b.DatiBeniServizi.DatiRiepilogo)) {
+      applyDocumentoDefaults(b);
+    }
   }
 
   return fattura;

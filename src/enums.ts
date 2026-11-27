@@ -22,6 +22,11 @@ export type RegimeFiscale = typeof REGIME_FISCALE[number];
 
 // ---- Tipo documento (TD01..TD29) ------------------------------------------
 
+/**
+ * Tipi documento della fattura ordinaria (FPR12/FPA12).
+ * TD07–TD09 appartengono alla fattura semplificata (formato FSM10) e TD10–TD11 al
+ * vecchio esterometro: non sono ammessi nel tracciato ordinario.
+ */
 export const TIPO_DOCUMENTO = [
   'TD01', // Fattura
   'TD02', // Acconto/anticipo su fattura
@@ -29,11 +34,6 @@ export const TIPO_DOCUMENTO = [
   'TD04', // Nota di credito
   'TD05', // Nota di debito
   'TD06', // Parcella
-  'TD07', // Fattura semplificata
-  'TD08', // Nota di credito semplificata
-  'TD09', // Nota di debito semplificata
-  'TD10', // Fattura acquisto intracomunitario beni
-  'TD11', // Fattura acquisto intracomunitario servizi
   'TD16', // Integrazione fattura reverse charge interno
   'TD17', // Integrazione/autofattura acquisto servizi dall'estero
   'TD18', // Integrazione/autofattura acquisto beni intraUE
@@ -50,6 +50,15 @@ export const TIPO_DOCUMENTO = [
   'TD29', // Autofattura per fattura non ricevuta o irregolare
 ] as const;
 export type TipoDocumento = typeof TIPO_DOCUMENTO[number];
+
+/** Codici esistenti ma non validi nella fattura ordinaria, con il motivo. */
+export const TIPO_DOCUMENTO_NON_ORDINARIO: Readonly<Record<string, string>> = {
+  TD07: 'fattura semplificata (formato FSM10)',
+  TD08: 'nota di credito semplificata (formato FSM10)',
+  TD09: 'nota di debito semplificata (formato FSM10)',
+  TD10: 'acquisto intracomunitario di beni (vecchio esterometro)',
+  TD11: 'acquisto intracomunitario di servizi (vecchio esterometro)',
+};
 
 // ---- Tipo ritenuta --------------------------------------------------------
 

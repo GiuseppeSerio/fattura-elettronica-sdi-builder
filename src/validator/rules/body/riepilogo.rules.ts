@@ -1,6 +1,6 @@
 import type { DatiRiepilogo } from '../../../types/index.js';
 import type { FieldError } from '../../../errors/index.js';
-import { maxLength, numericField, enumValue } from '../types.js';
+import { maxLength, numericField, enumValue, RATE, aliquotaIva } from '../types.js';
 import { NATURA, NATURA_DEPRECATA, ESIGIBILITA_IVA } from '../../../enums.js';
 import { roundHalfUp, calcolaImposta } from '../../../utils/round.js';
 
@@ -24,7 +24,8 @@ function validateSingoloRiepilogo(r: DatiRiepilogo, path: string): FieldError[] 
 
   if (r.AliquotaIVA === undefined)       errors.push({ field: `${path}.AliquotaIVA`,       code: 'MISSING_REQUIRED_FIELD', message: 'Campo obbligatorio' });
   else if (r.AliquotaIVA < 0)            errors.push({ field: `${path}.AliquotaIVA`,       code: 'INVALID_VALUE',           message: 'AliquotaIVA non può essere negativa' });
-  errors.push(...numericField(r.AliquotaIVA, 6, 2, `${path}.AliquotaIVA`));
+  errors.push(...numericField(r.AliquotaIVA, 6, 2, `${path}.AliquotaIVA`, RATE));
+  errors.push(...aliquotaIva(r.AliquotaIVA, `${path}.AliquotaIVA`));
   if (r.ImponibileImporto === undefined)  errors.push({ field: `${path}.ImponibileImporto`, code: 'MISSING_REQUIRED_FIELD', message: 'Campo obbligatorio' });
   errors.push(...numericField(r.ImponibileImporto, 15, 2, `${path}.ImponibileImporto`));
   if (r.Imposta === undefined)            errors.push({ field: `${path}.Imposta`,           code: 'MISSING_REQUIRED_FIELD', message: 'Campo obbligatorio' });

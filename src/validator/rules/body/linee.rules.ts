@@ -1,6 +1,6 @@
 import type { DettaglioLinee } from '../../../types/index.js';
 import type { FieldError } from '../../../errors/index.js';
-import { required, maxLength, dateFormat, numericField, enumValue } from '../types.js';
+import { required, maxLength, dateFormat, numericField, enumValue, RATE, QUANTITA, aliquotaIva } from '../types.js';
 import { TIPO_CESSIONE_PRESTAZIONE, NATURA, NATURA_DEPRECATA } from '../../../enums.js';
 import { roundHalfUp } from '../../../utils/round.js';
 import { validateScontoMaggiorazione } from './sconto.rules.js';
@@ -49,7 +49,7 @@ function validateSingolaLinea(linea: DettaglioLinee, path: string): FieldError[]
   if (linea.Quantita !== undefined && linea.Quantita === 0) {
     errors.push({ field: `${path}.Quantita`, code: 'INVALID_VALUE', message: 'Quantita non può essere 0' });
   }
-  errors.push(...numericField(linea.Quantita, 21, 8, `${path}.Quantita`));
+  errors.push(...numericField(linea.Quantita, 21, 8, `${path}.Quantita`, QUANTITA));
   errors.push(...maxLength(linea.UnitaMisura, 10, `${path}.UnitaMisura`));
 
   errors.push(...dateFormat(linea.DataInizioPeriodo, `${path}.DataInizioPeriodo`));
@@ -92,7 +92,8 @@ function validateSingolaLinea(linea: DettaglioLinee, path: string): FieldError[]
   } else if (linea.AliquotaIVA === 0 && !linea.Natura) {
     errors.push({ field: `${path}.Natura`, code: 'MISSING_NATURA', message: 'Natura obbligatoria quando AliquotaIVA è 0' });
   }
-  errors.push(...numericField(linea.AliquotaIVA, 6, 2, `${path}.AliquotaIVA`));
+  errors.push(...numericField(linea.AliquotaIVA, 6, 2, `${path}.AliquotaIVA`, RATE));
+  errors.push(...aliquotaIva(linea.AliquotaIVA, `${path}.AliquotaIVA`));
 
   // Natura presente → AliquotaIVA deve essere 0 (SDI 00401)
   if (linea.Natura !== undefined && linea.AliquotaIVA !== undefined && linea.AliquotaIVA !== 0) {

@@ -8,6 +8,7 @@ import {
   partitaIvaIT,
   codiceFiscaleIT,
   pattern,
+  pieno,
 } from '../types.js';
 import { validateIndirizzo } from './indirizzo.rules.js';
 
@@ -22,8 +23,8 @@ export function validateCessionarioCommittente(cc: CessionarioCommittente): Fiel
   const da = cc.DatiAnagrafici;
 
   // Identificativo: IdFiscaleIVA oppure CodiceFiscale
-  const hasIVA = !!da.IdFiscaleIVA?.IdCodice?.trim();
-  const hasCF  = !!da.CodiceFiscale?.trim();
+  const hasIVA = pieno(da.IdFiscaleIVA?.IdCodice);
+  const hasCF  = pieno(da.CodiceFiscale);
   if (!hasIVA && !hasCF) {
     errors.push({
       field: `${BASE}.DatiAnagrafici`,
@@ -59,8 +60,8 @@ export function validateCessionarioCommittente(cc: CessionarioCommittente): Fiel
 
   // Anagrafica
   const a = da.Anagrafica;
-  const hasDenominazione = !!a.Denominazione?.trim();
-  const hasNomeCognome   = !!a.Nome?.trim() && !!a.Cognome?.trim();
+  const hasDenominazione = pieno(a.Denominazione);
+  const hasNomeCognome   = pieno(a.Nome) && pieno(a.Cognome);
   if (!hasDenominazione && !hasNomeCognome) {
     errors.push({
       field: `${BASE}.DatiAnagrafici.Anagrafica`,

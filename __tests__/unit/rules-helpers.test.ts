@@ -116,3 +116,35 @@ describe('progressivoInvio()', () => {
   it('errore se supera 10 caratteri', ()=> expect(progressivoInvio('a'.repeat(11), f).some(e => e.code === 'EXCEEDS_MAX_LENGTH')).toBe(true));
   it('errore con caratteri speciali', ()=> expect(progressivoInvio('00-001', f).some(e => e.code === 'INVALID_FORMAT')).toBe(true));
 });
+
+
+describe('regressioni simulazione 2026-11', () => {
+  const { numericField, iban, aliquotaIva, required, RATE, QUANTITA } = jest.requireActual('../../src/validator/rules/types');
+  it('numericField: oltre 11 cifre intere è errore (Amount XSD)', () => {
+    expect(numericField(1e13, 21, 8, 'x').some((e: { message: string }) => /cifre intere/.test(e.message))).toBe(true);
+    expect(numericField(99_999_999_999.99, 15, 2, 'x')).toHaveLength(0);
+  });
+  it('numericField: valori enormi non vanno in notazione esponenziale', () => {
+    expect(numericField(1e25, 21, 8, 'x').length).toBeGreaterThan(0);
+  });
+  it('numericField: Quantita e Rate non ammettono negativi', () => {
+    expect(numericField(-1, 21, 8, 'x', QUANTITA)[0]?.code).toBe('INVALID_VALUE');
+    expect(numericField(-1, 6, 2, 'x', RATE)[0]?.code).toBe('INVALID_VALUE');
+  });
+  it('numericField: un numero scritto come testo dà un messaggio chiaro', () => {
+    expect(numericField('100,50' as never, 15, 2, 'x')[0]?.message).toMatch(/punto/);
+  });
+  it('iban: cifra di controllo', () => {
+    expect(iban('IT60X0542811101000000123456', 'x')).toHaveLength(0);
+    expect(iban('IT61X0542811101000000123456', 'x')[0]?.message).toMatch(/cifra di controllo/);
+    expect(iban('IT60X', 'x')[0]?.code).toBe('INVALID_FORMAT');
+  });
+  it('aliquotaIva: frazione e oltre 100', () => {
+    expect(aliquotaIva(0.22, 'x')[0]?.message).toMatch(/00424/);
+    expect(aliquotaIva(122, 'x')).toHaveLength(1);
+    expect(aliquotaIva(22, 'x')).toHaveLength(0);
+  });
+  it('required: tipo non testuale non lancia', () => {
+    expect(required(new Date() as never, 'x')[0]?.message).toMatch(/testo/);
+  });
+});

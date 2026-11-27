@@ -30,6 +30,19 @@ export function validateCodiceDestinatario(header: FatturaElettronicaHeader): Fi
     return errors;
   }
 
+  // San Marino: le fatture transitano dall'Ufficio Tributario con codice 2R4GTO8
+  // (in alternativa resta ammesso "XXXXXXX" per le operazioni non veicolate via SDI).
+  if (idPaese === 'SM') {
+    if (cd !== '2R4GTO8' && cd !== 'XXXXXXX') {
+      errors.push({
+        field: CAMPO_CD,
+        code: 'INVALID_VALUE',
+        message: 'Per destinatari di San Marino CodiceDestinatario deve essere "2R4GTO8" (Ufficio Tributario di San Marino)',
+      });
+    }
+    return errors;
+  }
+
   // Regola esteri: se cessionario non italiano il codice deve essere "XXXXXXX"
   if (idPaese && idPaese !== 'IT') {
     if (cd !== 'XXXXXXX') {
