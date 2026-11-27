@@ -15,6 +15,7 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) e il p
 - **Documentazione riorganizzata**: README di una schermata, [ricette](./docs/ricette.md), [riferimento dei campi](./docs/campi.md), [errori e codici](./docs/errori.md), [API completa](./docs/api-completa.md). `npm run docs:check` esegue ogni esempio della documentazione (anche prima della pubblicazione).
 
 ### ⚠️ Breaking
+- **`TIPO_DOCUMENTO` non contiene più `TD07`–`TD11`**: sono codici della fattura semplificata (FSM10) e del vecchio esterometro, non validi nel tracciato ordinario. Ora vengono rifiutati con una spiegazione (vedi `TIPO_DOCUMENTO_NON_ORDINARIO`).
 - **`applyDefaults` non modifica più l'oggetto in input**: lavora su una copia e restituisce un nuovo oggetto. Usare sempre il valore restituito (`const fattura = applyDefaults(input)`).
 
 ### Corretto
@@ -37,6 +38,19 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) e il p
 - **Controllo del set di caratteri** (solo Basic Latin + Latin-1) su tutti i campi testuali, con suggerimento del sostituto (`€` → `EUR`).
 - Validazione delle lunghezze di `Anagrafica.Titolo` (2–10) e `CodEORI` (13–17).
 - Test di copertura del builder (tutti i campi opzionali, ordine XSD, formato decimali) e regressioni dedicate: 248 test totali.
+
+### Simulazione d'uso (nuova suite `__tests__/simulazione`)
+- **21 realtà** con totali calcolati a mano: idraulico, forfettario con rivalsa INPS, avvocato con CPA e spese art. 15, medico esente con ritenuta, ingegnere, fornitore PA con split payment, grossista con DDT e quantità decimali, edilizia in reverse charge, clienti UE/USA/Spagna/San Marino, note di credito, abbuoni, acconti, rate, intermediario, condominio, dollari, 200 righe.
+- **76 errori tipici** di chi integra la libreria (dati mancanti, numeri come testo, date in formato italiano, P.IVA errate, aliquote come frazione, IBAN sbagliati…): ognuno deve dare un errore sul campo giusto, mai un'eccezione.
+- **Fuzzing con fast-check** (seed fisso, riproducibile): fatture casuali realistiche, input rovinati e valori arbitrari, con invarianti su totali, riepiloghi, XML ben formato, determinismo e immutabilità dell'input. Esplorazione più profonda: `FUZZ_RUNS=20000 FUZZ_SEED=123 npm run test:simulazione`.
+
+### Corretto (dalla simulazione)
+- `validate`, `applyDefaults` e `generaXml` non lanciano mai eccezioni, anche con strutture rovinate.
+- Limiti numerici dell'XSD: cifre intere (Amount 11, Quantita 12, Rate 3) e segno (Quantita e percentuali non negative).
+- IBAN: lunghezza minima XSD e cifra di controllo.
+- AliquotaIVA oltre 100 o espressa come frazione (SDI 00424).
+- San Marino: codice destinatario `2R4GTO8`.
+- `creaFattura`: controllo dei tipi con suggerimenti, base della cassa senza le spese N1 (`Riga.soggettaCassa`), errore chiaro per importi da pagare ≤ 0.
 
 ### Rimosso
 - Errore su `DataScadenzaPagamento` precedente alla `Data` del documento: non è una regola SDI ed esistono casi legittimi.
