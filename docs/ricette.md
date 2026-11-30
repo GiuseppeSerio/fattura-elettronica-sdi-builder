@@ -71,7 +71,7 @@ const esito = creaFattura({
   pagamento: { iban: 'IT60X0542811101000000123456' },
 });
 // totali → imponibile 1040, iva 228.80, totale 1268.80, ritenuta 200, daPagare 1068.80
-// Tipo ritenuta RT02 (persona fisica) dedotto in automatico
+// Tipo ritenuta RT01 (persona fisica) dedotto in automatico
 ```
 
 ## Rivalsa INPS 4%

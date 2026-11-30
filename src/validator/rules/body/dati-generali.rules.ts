@@ -111,6 +111,10 @@ export function validateDatiGenerali(dg: DatiGenerali, base: string): FieldError
   errors.push(...isoValuta(dgd.Divisa, `${p}.Divisa`));
   errors.push(...required(dgd.Data, `${p}.Data`));
   errors.push(...dateFormat(dgd.Data, `${p}.Data`));
+  // DataFatturaType: minInclusive 1970-01-01
+  if (typeof dgd.Data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dgd.Data) && dgd.Data < '1970-01-01') {
+    errors.push({ field: `${p}.Data`, code: 'INVALID_VALUE', message: 'La data del documento non può essere precedente al 1970-01-01' });
+  }
   errors.push(...required(dgd.Numero, `${p}.Numero`));
   errors.push(...numeroFattura(dgd.Numero, `${p}.Numero`));
 

@@ -9,6 +9,14 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) e il p
 
 > Contiene una modifica incompatibile (`applyDefaults` non muta più l'input): da rilasciare come **2.0.0**.
 
+### Specifiche tecniche 1.10 (schema `Schema_VFPR12_v1.2.4`, utilizzabili dall'11 gennaio 2027)
+- **Nuovo regime fiscale `RF21`**: forfetario degli enti del Terzo settore (art. 86 D.Lgs. 117/2017).
+- **Causali di pagamento allineate allo schema**: rimosse `J`, `K`, `V2`, che lo schema non prevede (generavano file scartati). `Z` resta esclusa perché non più valida dal 2021.
+- **Tipo di ritenuta corretto**: lo schema definisce `RT01` = persone fisiche e `RT02` = persone giuridiche. `creaFattura` e la documentazione li assegnavano al contrario.
+- **Nuovi controlli sui limiti dello schema**: `NumeroLinea` e `RiferimentoNumeroLinea` 1–9999, `NumeroColli` 1–9999, `GiorniTerminiPagamento` 0–999, `RiferimentoFase` 1–999, pesi fino a 9999.99, data del documento dal 1970-01-01, telefono/fax 5–12 caratteri, email dei contatti.
+- **Campi solo ASCII**: 26 campi dello schema (es. `UnitaMisura`, `NumeroDDT`, `NumeroCivico`, `Titolo`, `CodiceCIG`) non ammettono lettere accentate né simboli come `²` o `°`: ora vengono segnalati.
+- Descrizioni dei regimi aggiornate ai riferimenti del D.Lgs. 10/2026 e D.Lgs. 117/2026 riportati nello schema.
+
 ### Novità: API semplice
 - **`creaFattura(dati)`**: crea la fattura da dati con nomi da gestionale (`fornitore`, `cliente`, `righe`, `pagamento`…) e calcola da sola righe, riepiloghi IVA, totale, ritenuta, cassa, importo da pagare, formato FPR12/FPA12, codice destinatario, progressivo e nome file SDI. Restituisce `xml`, `nomeFile`, `totali`, `avvisi` oppure `errori` con il nome del campo dell'input (es. `righe[1].iva`). Passa dalla stessa validazione completa dell'API di basso livello.
 - **`generaXml(input)`**: `applyDefaults` + `validate` + `buildXml` in una chiamata per chi usa il tracciato completo.

@@ -17,6 +17,7 @@ export const REGIME_FISCALE = [
   'RF01', 'RF02', 'RF04', 'RF05', 'RF06', 'RF07', 'RF08', 'RF09',
   'RF10', 'RF11', 'RF12', 'RF13', 'RF14', 'RF15', 'RF16', 'RF17',
   'RF18', 'RF19', 'RF20',
+  'RF21', // Regime forfetario enti del Terzo settore (art. 86 D.Lgs. 117/2017) — dalle specifiche 1.10
 ] as const;
 export type RegimeFiscale = typeof REGIME_FISCALE[number];
 
@@ -83,10 +84,14 @@ export type TipoCassa = typeof TIPO_CASSA[number];
 
 // ---- Causale pagamento (Modello 770) --------------------------------------
 
+/**
+ * Causali dello schema XSD 1.2.4. "Z" è ancora nello schema ma, come annotato
+ * dall'Agenzia, non è più valida per le fatture emesse dal 1° gennaio 2021.
+ */
 export const CAUSALE_PAGAMENTO = [
-  'A', 'B', 'C', 'D', 'E', 'G', 'H', 'I', 'J', 'K',
+  'A', 'B', 'C', 'D', 'E', 'G', 'H', 'I',
   'L', 'L1', 'M', 'M1', 'M2', 'N', 'O', 'O1', 'P',
-  'Q', 'R', 'S', 'T', 'U', 'V', 'V1', 'V2', 'W', 'X', 'Y', 'ZO',
+  'Q', 'R', 'S', 'T', 'U', 'V', 'V1', 'W', 'X', 'Y', 'ZO',
 ] as const;
 export type CausalePagamento = typeof CAUSALE_PAGAMENTO[number];
 

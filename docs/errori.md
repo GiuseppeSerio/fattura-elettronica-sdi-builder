@@ -111,14 +111,17 @@ if (!result.ok) {
 | `RF10` | Intrattenimenti, giochi e altre attività |
 | `RF11` | Agenzie viaggi e turismo |
 | `RF12` | Agriturismo |
-| `RF13` | Vendite a domicilio |
+| `RF13` | Vendite a domicilio (art. 39, c. 6 D.Lgs. 33/2025) |
 | `RF14` | Rivendita beni usati / oggetti d'arte |
 | `RF15` | Agenzie di vendite all'asta |
 | `RF16` | IVA per cassa P.A. |
 | `RF17` | IVA per cassa |
 | `RF18` | Altro |
-| `RF19` | Regime forfettario (art. 1, c. 54-89, L. 190/14) |
-| `RF20` | Regime transfrontaliero di Franchigia IVA |
+| `RF19` | Regime forfetario (artt. 232-243 D.Lgs. 117/2026; prima art. 1, c. 54-89, L. 190/14) |
+| `RF20` | Regime transfrontaliero di Franchigia IVA (Direttiva UE 2020/285) |
+| `RF21` | Regime forfetario degli enti del Terzo settore (art. 86 D.Lgs. 117/2017) — nuovo con le specifiche 1.10 |
+
+Descrizioni allineate allo schema `Schema_VFPR12_v1.2.4` (specifiche tecniche 1.10, utilizzabili dall'11 gennaio 2027).
 
 ---
 

@@ -33,9 +33,7 @@ export function validateDatiPagamento(dp: DatiPagamento, path: string): FieldErr
     errors.push(...numericField(det.ScontoPagamentoAnticipato, 15, 2, `${p}.ScontoPagamentoAnticipato`));
     errors.push(...numericField(det.PenalitaPagamentiRitardati, 15, 2, `${p}.PenalitaPagamentiRitardati`));
 
-    if (det.GiorniTerminiPagamento !== undefined && det.GiorniTerminiPagamento < 0) {
-      errors.push({ field: `${p}.GiorniTerminiPagamento`, code: 'INVALID_VALUE', message: 'GiorniTerminiPagamento non può essere negativo' });
-    }
+    // Intervallo di GiorniTerminiPagamento (0–999): controllato in limiti.rules.ts
 
     errors.push(...maxLength(det.Beneficiario, 200, `${p}.Beneficiario`));
     errors.push(...dateFormat(det.DataRiferimentoTerminiPagamento, `${p}.DataRiferimentoTerminiPagamento`));

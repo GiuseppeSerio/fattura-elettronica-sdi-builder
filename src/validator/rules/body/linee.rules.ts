@@ -27,9 +27,7 @@ function calcolaPrezzoTotaleAtteso(linea: DettaglioLinee): number | undefined {
 function validateSingolaLinea(linea: DettaglioLinee, path: string): FieldError[] {
   const errors: FieldError[] = [];
 
-  if (linea.NumeroLinea < 1) {
-    errors.push({ field: `${path}.NumeroLinea`, code: 'INVALID_VALUE', message: 'NumeroLinea deve essere >= 1' });
-  }
+  // Intervallo di NumeroLinea (1–9999): controllato in limiti.rules.ts
 
   if (linea.TipoCessionePrestazione !== undefined) {
     errors.push(...enumValue(linea.TipoCessionePrestazione, TIPO_CESSIONE_PRESTAZIONE, `${path}.TipoCessionePrestazione`));

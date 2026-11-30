@@ -233,10 +233,10 @@ interface FatturaElettronicaBody {
 
 | Campo | Tipo | Obbligatorio | Regola |
 |---|---|:---:|---|
-| `TipoRitenuta` | `string` | ✓ | Es. `"RT01"` persone giuridiche, `"RT02"` persone fisiche |
+| `TipoRitenuta` | `string` | ✓ | `"RT01"` persone fisiche, `"RT02"` persone giuridiche |
 | `ImportoRitenuta` | `number` | ✓ | — |
 | `AliquotaRitenuta` | `number` | ✓ | Percentuale 0–100 |
-| `CausalePagamento` | `string` | ✓ | Pattern `[A-Z0-9]{1,2}` |
+| `CausalePagamento` | `string` | ✓ | Codici del modello CU ammessi dallo schema: `A`–`Y` (senza `F`, `J`, `K`), `L1`, `M1`, `M2`, `O1`, `V1`, `ZO`. `Z` non è più valida dal 2021 |
 
 ##### DatiBollo
 
@@ -557,7 +557,7 @@ DatiGeneraliDocumento: {
   Data:          '2026-05-18',
   Numero:        'PAR-2026-001',
   DatiRitenuta: {
-    TipoRitenuta:     'RT02', // Persone fisiche
+    TipoRitenuta:     'RT01', // Persone fisiche
     ImportoRitenuta:  20.00,
     AliquotaRitenuta: 20.00,
     CausalePagamento: 'A',

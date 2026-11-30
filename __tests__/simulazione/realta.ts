@@ -90,7 +90,7 @@ export const REALTA: Realta[] = [
     },
     // CPA sul 2300 (le spese art. 15 sono escluse), IVA 22% su 2392
     totali: { imponibile: 2490, iva: 526.24, totale: 3016.24, ritenuta: 460, daPagare: 2556.24 },
-    xml: ['<ImportoContributoCassa>92.00</ImportoContributoCassa>', '<ImponibileCassa>2300.00</ImponibileCassa>', '<TipoRitenuta>RT02</TipoRitenuta>'],
+    xml: ['<ImportoContributoCassa>92.00</ImportoContributoCassa>', '<ImponibileCassa>2300.00</ImponibileCassa>', '<TipoRitenuta>RT01</TipoRitenuta>'],
   },
   {
     nome: 'Medico: prestazioni esenti N4 con ritenuta e bollo → azienda',

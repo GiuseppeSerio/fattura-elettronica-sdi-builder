@@ -460,7 +460,7 @@ export function mappa(input: FatturaSemplice): Mappatura {
       + (cassa?.Ritenuta === 'SI' ? cassa.ImportoContributoCassa : 0);
     const personaFisica = !f.denominazione && !!f.nome && !!f.cognome;
     ritenuta = {
-      TipoRitenuta: input.ritenuta.tipo ?? (personaFisica ? 'RT02' : 'RT01'),
+      TipoRitenuta: input.ritenuta.tipo ?? (personaFisica ? 'RT01' : 'RT02'),
       ImportoRitenuta: roundHalfUp(baseRitenuta * input.ritenuta.percentuale / 100),
       AliquotaRitenuta: input.ritenuta.percentuale,
       CausalePagamento: input.ritenuta.causale ?? 'A',

@@ -82,7 +82,7 @@ describe('creaFattura — ricette', () => {
     })));
     expect(e.totali).toEqual({ imponibile: 1040, iva: 228.8, totale: 1268.8, ritenuta: 200, daPagare: 1068.8 });
     expect(tag(e.xml, 'TipoDocumento')).toBe('TD06');
-    expect(tag(e.xml, 'TipoRitenuta')).toBe('RT02');
+    expect(tag(e.xml, 'TipoRitenuta')).toBe('RT01');
     expect(tag(e.xml, 'CodiceFiscale')).toBe('RSSMRA80A01H501Z');
     expect(tag(e.xml, 'ImportoContributoCassa')).toBe('40.00');
   });
@@ -94,7 +94,7 @@ describe('creaFattura — ricette', () => {
       ritenuta: { percentuale: 20 },
     })));
     expect(e.totali.ritenuta).toBe(208);
-    expect(tag(e.xml, 'TipoRitenuta')).toBe('RT01');
+    expect(tag(e.xml, 'TipoRitenuta')).toBe('RT02');
   });
 
   it('regime forfettario: natura N2.2, norma e avviso bollo', () => {
@@ -242,6 +242,20 @@ describe('regressioni simulazione 2026-11', () => {
     const e = ko(creaFattura(base({ righe: [{ descrizione: 'X', prezzo: '100,50' as never, iva: 22 }] })));
     expect(e.errori[0]).toMatchObject({ campo: 'righe[0].prezzo' });
     expect(e.errori[0]!.messaggio).toMatch(/100\.50/);
+  });
+});
+
+describe('specifiche tecniche 1.10 (schema 1.2.4)', () => {
+  it('accetta il nuovo regime RF21', () => {
+    const e = ok(creaFattura(base({ fornitore: { ...fornitore, regimeFiscale: 'RF21' as never } })));
+    expect(tag(e.xml, 'RegimeFiscale')).toBe('RF21');
+  });
+
+  it('ritenuta: RT01 per persone fisiche, RT02 per persone giuridiche (come da XSD)', () => {
+    const pf = ok(creaFattura(base({ fornitore: { ...fornitore, denominazione: undefined, nome: 'Mario', cognome: 'Rossi' }, ritenuta: { percentuale: 20 } })));
+    const pg = ok(creaFattura(base({ ritenuta: { percentuale: 20 } })));
+    expect(tag(pf.xml, 'TipoRitenuta')).toBe('RT01');
+    expect(tag(pg.xml, 'TipoRitenuta')).toBe('RT02');
   });
 });
 

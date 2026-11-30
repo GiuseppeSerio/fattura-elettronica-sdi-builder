@@ -148,3 +148,28 @@ describe('regressioni simulazione 2026-11', () => {
     expect(required(new Date() as never, 'x')[0]?.message).toMatch(/testo/);
   });
 });
+
+describe('limiti XSD 1.2.4 (limiti.rules)', () => {
+  const { validateLimitiXsd } = jest.requireActual('../../src/validator/rules/limiti.rules');
+  const fattura = (body: unknown, header: unknown = {}) => ({ FatturaElettronicaHeader: header, FatturaElettronicaBody: body });
+  const campi = (f: unknown): string[] => validateLimitiXsd(f).map((e: { field: string }) => e.field);
+
+  it('NumeroLinea oltre 9999', () => {
+    expect(campi(fattura({ DatiBeniServizi: { DettaglioLinee: [{ NumeroLinea: 10000 }] } }))).toEqual(['FatturaElettronicaBody[0].DatiBeniServizi.DettaglioLinee[0].NumeroLinea']);
+  });
+  it('RiferimentoNumeroLinea: ogni elemento della lista', () => {
+    expect(campi(fattura({ DatiGenerali: { DatiDDT: [{ RiferimentoNumeroLinea: [1, 0, 2.5] }] } })))
+      .toEqual(['FatturaElettronicaBody[0].DatiGenerali.DatiDDT[0].RiferimentoNumeroLinea[1]', 'FatturaElettronicaBody[0].DatiGenerali.DatiDDT[0].RiferimentoNumeroLinea[2]']);
+  });
+  it('GiorniTerminiPagamento, NumeroColli, RiferimentoFase, pesi', () => {
+    const f = fattura({ DatiPagamento: [{ DettaglioPagamento: [{ GiorniTerminiPagamento: 1000 }] }], DatiGenerali: { DatiSAL: [{ RiferimentoFase: 0 }], DatiTrasporto: { NumeroColli: 0, PesoLordo: 10000 } } });
+    expect(campi(f)).toHaveLength(4);
+  });
+  it('campi solo ASCII', () => {
+    expect(campi(fattura({}, { CedentePrestatore: { Sede: { NumeroCivico: '3/à' } } }))).toEqual(['FatturaElettronicaHeader.CedentePrestatore.Sede.NumeroCivico']);
+  });
+  it('contatti: email e telefono', () => {
+    expect(campi(fattura({}, { CedentePrestatore: { Contatti: { Email: 'a@b', Telefono: '12' } } }))).toHaveLength(2);
+    expect(campi(fattura({}, { CedentePrestatore: { Contatti: { Email: 'info@azienda.it', Telefono: '0212345678' } } }))).toHaveLength(0);
+  });
+});

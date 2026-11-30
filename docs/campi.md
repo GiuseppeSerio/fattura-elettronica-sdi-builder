@@ -125,7 +125,7 @@ Sono obbligatori solo **`fornitore`, `cliente`, `numero` e `righe`**. Tutto il r
 | Campo | Tipo | Default | Note |
 |---|---|---|---|
 | `percentuale` | `number` | — | **Obbligatorio**, es. `20` |
-| `tipo` | `string` | `RT02` per persone fisiche, `RT01` per società | |
+| `tipo` | `string` | `RT01` per persone fisiche, `RT02` per persone giuridiche | |
 | `causale` | `string` | `"A"` | Causale del modello 770 |
 
 L'importo viene calcolato sulle righe soggette, più il contributo cassa se è soggetto a ritenuta. Il totale documento resta **al lordo** della ritenuta; il netto va nel pagamento.

@@ -99,7 +99,7 @@ export interface Riga {
 export interface Ritenuta {
   /** Percentuale, es. 20. */
   percentuale: number;
-  /** Default: "RT02" se il fornitore è una persona fisica, altrimenti "RT01". */
+  /** Default: "RT01" (persone fisiche) se il fornitore è una persona fisica, altrimenti "RT02" (persone giuridiche). */
   tipo?: TipoRitenuta;
   /** Causale del modello 770. Default "A" (lavoro autonomo abituale). */
   causale?: CausalePagamento;
