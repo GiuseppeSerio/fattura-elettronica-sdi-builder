@@ -3,7 +3,7 @@
  */
 import { creaFattura, generaXml } from '../../src/index';
 import type { FatturaSemplice, Fornitore, Cliente, EsitoFattura } from '../../src/index';
-import { progressivoDa } from '../../src/semplice/mappa';
+import { progressivoDa, riferimentoForfetario } from '../../src/semplice/mappa';
 import { campoSemplice } from '../../src/semplice/errori';
 import { headerIT, bodyStd } from '../helpers/builders';
 
@@ -246,9 +246,26 @@ describe('regressioni simulazione 2026-11', () => {
 });
 
 describe('specifiche tecniche 1.10 (schema 1.2.4)', () => {
-  it('accetta il nuovo regime RF21', () => {
-    const e = ok(creaFattura(base({ fornitore: { ...fornitore, regimeFiscale: 'RF21' as never } })));
+  it('RF21 (ODV/APS, art. 86 CTS): righe senza iva → N2.2 con riferimento normativo', () => {
+    const e = ok(creaFattura(base({
+      fornitore: { ...fornitore, denominazione: 'APS Esempio', regimeFiscale: 'RF21' },
+      righe: [{ descrizione: 'Quota corso', prezzo: 50 }],
+    })));
     expect(tag(e.xml, 'RegimeFiscale')).toBe('RF21');
+    expect(tag(e.xml, 'Natura')).toBe('N2.2');
+    expect(tag(e.xml, 'RiferimentoNormativo')).toBe('Art. 86 D.Lgs. 117/2017 - Regime forfetario enti del Terzo settore');
+  });
+
+  it('RF19: riferimento normativo secondo la data (nuovo TUIR dal 2027)', () => {
+    const forf = (data: string) => ok(creaFattura(base({ data, fornitore: { ...fornitore, regimeFiscale: 'RF19' }, righe: [{ descrizione: 'X', prezzo: 50 }] })));
+    expect(tag(forf('2026-12-31').xml, 'RiferimentoNormativo')).toMatch(/L\. 190\/2014/);
+    expect(tag(forf('2027-01-01').xml, 'RiferimentoNormativo')).toMatch(/artt\. 232-243 del D\.Lgs\. 117\/2026/);
+  });
+
+  it('i riferimenti forfetari stanno nei 100 caratteri ammessi', () => {
+    for (const [r, d] of [['RF19', '2026-01-01'], ['RF19', '2027-01-01'], ['RF21', '2027-01-01']] as const) {
+      expect(riferimentoForfetario(r, d)!.length).toBeLessThanOrEqual(100);
+    }
   });
 
   it('ritenuta: RT01 per persone fisiche, RT02 per persone giuridiche (come da XSD)', () => {

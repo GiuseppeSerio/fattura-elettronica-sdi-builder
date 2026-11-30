@@ -43,7 +43,27 @@ const MODALITA: Record<string, ModalitaPagamento> = {
 
 const ESIGIBILITA: Record<string, EsigibilitaIVA> = { immediata: 'I', differita: 'D', split: 'S' };
 
-const RIF_FORFETTARIO = 'Operazione effettuata ai sensi dell\'art. 1, commi 54-89, L. 190/2014 - Regime forfettario';
+/**
+ * Regimi forfetari: le righe senza aliquota diventano N2.2 con il riferimento normativo.
+ * - RF19: persone fisiche. Dal 1° gennaio 2027 la disciplina passa dall'art. 1, commi
+ *   54-89, L. 190/2014 agli artt. 232-243 del nuovo TUIR (D.Lgs. 117/2026): il riferimento
+ *   dipende quindi dalla data della fattura.
+ * - RF21: ODV e APS (art. 86 D.Lgs. 117/2017, Codice del Terzo settore). Sono esonerate
+ *   dall'emissione, ma se emettono fattura indicano N2.2 (circolare AdE 1/E/2026).
+ * I testi stanno nei 100 caratteri di RiferimentoNormativo (String100LatinType).
+ */
+const FORFETARI = new Set(['RF19', 'RF21']);
+
+/** Data da cui si applica il nuovo testo unico delle imposte sui redditi (D.Lgs. 117/2026). */
+export const DATA_NUOVO_TUIR = '2027-01-01';
+
+export function riferimentoForfetario(regime: string | undefined, data: string): string | undefined {
+  if (regime === 'RF21') return 'Art. 86 D.Lgs. 117/2017 - Regime forfetario enti del Terzo settore';
+  if (regime !== 'RF19') return undefined;
+  return data >= DATA_NUOVO_TUIR
+    ? 'Operazione effettuata ai sensi degli artt. 232-243 del D.Lgs. 117/2026 - Regime forfetario'
+    : 'Operazione effettuata ai sensi dell\'art. 1, commi 54-89, L. 190/2014 - Regime forfettario';
+}
 
 /** Codice destinatario dell'Ufficio Tributario di San Marino per le fatture verso operatori sammarinesi. */
 export const CODICE_SAN_MARINO = '2R4GTO8';
@@ -304,7 +324,7 @@ export function controlliPreliminari(input: FatturaSemplice): ErroreFattura[] {
     return errori;
   }
 
-  const forfettario = input.fornitore?.regimeFiscale === 'RF19';
+  const forfettario = FORFETARI.has(input.fornitore?.regimeFiscale ?? '');
   input.righe.forEach((r, i) => {
     if (!r || typeof r !== 'object') { e(`righe[${i}]`, 'Riga non valida', 'INVALID_VALUE'); return; }
     if (typeof r.prezzo !== 'number' || !Number.isFinite(r.prezzo)) e(`righe[${i}].prezzo`, 'Deve essere un numero');
@@ -332,7 +352,7 @@ export function mappa(input: FatturaSemplice): Mappatura {
   const avvisi: string[] = [];
   const f = input.fornitore;
   const c = input.cliente;
-  const forfettario = f.regimeFiscale === 'RF19';
+  const forfettario = FORFETARI.has(f.regimeFiscale ?? '');
 
   const paeseFornitore = (f.paese ?? 'IT').toUpperCase();
   const paeseCliente = (c.paese ?? c.indirizzo.nazione ?? 'IT').toUpperCase();
@@ -436,7 +456,7 @@ export function mappa(input: FatturaSemplice): Mappatura {
   };
   linee.forEach((l, i) => {
     const r = input.righe[i]!;
-    const rif = r.riferimentoNormativo ?? (l.Natura === 'N2.2' && forfettario ? RIF_FORFETTARIO : undefined);
+    const rif = r.riferimentoNormativo ?? (l.Natura === 'N2.2' && forfettario ? riferimentoForfetario(f.regimeFiscale, data) : undefined);
     aggiungi(l.AliquotaIVA, l.Natura, l.PrezzoTotale, rif);
   });
   if (cassa) aggiungi(cassa.AliquotaIVA, cassa.Natura, cassa.ImportoContributoCassa);

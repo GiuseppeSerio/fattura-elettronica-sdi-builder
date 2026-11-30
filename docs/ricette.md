@@ -91,7 +91,7 @@ const esito = creaFattura({
 
 ## Regime forfettario
 
-Le righe senza `iva` diventano automaticamente esenti (natura N2.2) con il riferimento normativo del forfettario. Sopra 77,47 € serve di norma il bollo.
+Le righe senza `iva` diventano automaticamente N2.2 con il riferimento normativo del forfettario: L. 190/2014 per le fatture fino al 2026, artt. 232-243 del D.Lgs. 117/2026 (nuovo TUIR) dal 1° gennaio 2027. Sopra 77,47 € serve di norma il bollo. Vale lo stesso per ODV e APS in regime forfetario (`regimeFiscale: 'RF21'`, art. 86 D.Lgs. 117/2017).
 
 ```ts
 const esito = creaFattura({

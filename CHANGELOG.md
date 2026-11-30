@@ -16,6 +16,9 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) e il p
 - **Nuovi controlli sui limiti dello schema**: `NumeroLinea` e `RiferimentoNumeroLinea` 1–9999, `NumeroColli` 1–9999, `GiorniTerminiPagamento` 0–999, `RiferimentoFase` 1–999, pesi fino a 9999.99, data del documento dal 1970-01-01, telefono/fax 5–12 caratteri, email dei contatti.
 - **Campi solo ASCII**: 26 campi dello schema (es. `UnitaMisura`, `NumeroDDT`, `NumeroCivico`, `Titolo`, `CodiceCIG`) non ammettono lettere accentate né simboli come `²` o `°`: ora vengono segnalati.
 - Descrizioni dei regimi aggiornate ai riferimenti del D.Lgs. 10/2026 e D.Lgs. 117/2026 riportati nello schema.
+- **`creaFattura` e i regimi forfetari**:
+  - RF19: il riferimento normativo automatico segue la data della fattura. Fino al 31/12/2026 resta l'art. 1, commi 54-89, L. 190/2014; dal 1° gennaio 2027 diventa artt. 232-243 del D.Lgs. 117/2026 (nuovo TUIR).
+  - RF21 (ODV/APS, art. 86 Codice del Terzo settore): stesso trattamento dell'RF19, con natura N2.2 come indicato dalla circolare AdE 1/E/2026.
 
 ### Novità: API semplice
 - **`creaFattura(dati)`**: crea la fattura da dati con nomi da gestionale (`fornitore`, `cliente`, `righe`, `pagamento`…) e calcola da sola righe, riepiloghi IVA, totale, ritenuta, cassa, importo da pagare, formato FPR12/FPA12, codice destinatario, progressivo e nome file SDI. Restituisce `xml`, `nomeFile`, `totali`, `avvisi` oppure `errori` con il nome del campo dell'input (es. `righe[1].iva`). Passa dalla stessa validazione completa dell'API di basso livello.

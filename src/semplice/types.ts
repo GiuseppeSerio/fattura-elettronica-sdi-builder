@@ -36,7 +36,7 @@ export interface Fornitore extends Anagrafe {
   piva: string;
   /** Paese della partita IVA. Default "IT". */
   paese?: string;
-  /** Default "RF01" (regime ordinario). Con "RF19" (forfettario) le righe senza `iva` diventano N2.2. */
+  /** Default "RF01" (regime ordinario). Con "RF19" o "RF21" (forfetari) le righe senza `iva` diventano N2.2. */
   regimeFiscale?: RegimeFiscale;
   indirizzo: IndirizzoSemplice;
   rea?: {
@@ -77,7 +77,7 @@ export interface Riga {
   prezzo: number;
   /**
    * Aliquota IVA in percentuale (22, 10, 5, 4, 0).
-   * Obbligatoria, salvo per il regime forfettario (RF19): lì default 0 con natura N2.2.
+   * Obbligatoria, salvo per i regimi forfetari (RF19, RF21): lì default 0 con natura N2.2.
    */
   iva?: number;
   /** Obbligatoria quando `iva` è 0 (es. "N2.2", "N4", "N6.7"). */

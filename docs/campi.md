@@ -71,7 +71,7 @@ Sono obbligatori solo **`fornitore`, `cliente`, `numero` e `righe`**. Tutto il r
 | `denominazione` | `string` | — | Ragione sociale. In alternativa `nome` + `cognome` |
 | `nome`, `cognome` | `string` | — | Per persone fisiche (professionisti, ditte individuali) |
 | `codiceFiscale` | `string` | — | |
-| `regimeFiscale` | `string` | `"RF01"` | `"RF19"` = forfettario: le righe senza `iva` diventano esenti N2.2 |
+| `regimeFiscale` | `string` | `"RF01"` | `"RF19"` (forfetario) e `"RF21"` (forfetario ODV/APS, art. 86 CTS): le righe senza `iva` diventano N2.2 con il riferimento normativo. Per RF19 il riferimento segue la data: L. 190/2014 fino al 2026, artt. 232-243 D.Lgs. 117/2026 dal 2027 |
 | `indirizzo` | [Indirizzo](#indirizzo) | — | **Obbligatorio** |
 | `paese` | `string` | `"IT"` | Paese della partita IVA |
 | `rea` | `{ ufficio, numero, capitaleSociale?, socioUnico?, inLiquidazione? }` | — | Iscrizione al registro imprese |
